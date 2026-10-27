@@ -108,3 +108,90 @@ For $n$ discrete Boolean random variables:
 * **Time Complexity**: Summing out unobserved variables requires $O(2^n)$ operations per inference query.
 
 As $n$ grows (e.g., $n = 100$ variables in a medical diagnostic system), $2^{100} \approx 1.26 \times 10^{30}$ entries, which exceeds physical storage limits and processing capabilities. This exponential bottleneck motivates the need for **variable independence** and **conditional independence** to factorize the full joint distribution into compact representations.
+
+
+# 2. Variable Independence
+
+## 2.1 Concept of Absolute (Marginal) Independence
+
+### 2.1.1 Extending Joint Distributions (The Weather Variable Example)
+In Section 1, the full joint probability distribution for the dental domain was constructed using three boolean random variables: $\text{Cavity}$, $\text{Toothache}$, and $\text{Catch}$. This domain contained $2^3 = 8$ atomic entries in its full joint probability table.
+
+Now, consider expanding the knowledge base by adding an unrelated variable from outside the medical domain, such as $\text{Weather}$. Suppose the random variable $\text{Weather}$ can take on one of four discrete categorical states:
+
+$$\text{Weather} \in \{\text{Sunny}, \text{Rain}, \text{Cloudy}, \text{Snow}\}$$
+
+If a single joint distribution table is constructed naively across all four variables, the number of total atomic combinations expands multiplicatively:
+
+$$\text{Table Size} = 2 \times 2 \times 2 \times 4 = 32 \text{ entries}$$
+
+Evaluating the physical relationship between these variables reveals a fundamental disconnect: whether a patient has a cavity has no physical or causal influence on meteorological conditions. Observing that $\text{Weather} = \text{Cloudy}$ provides no additional insight or evidence regarding whether the patient has a cavity, toothache, or catch.
+
+When learning the state of one random variable leaves the probability distribution of another random variable completely unchanged, the two variables are defined as **independent**.
+
+### 2.1.2 Mathematical Definition & Properties
+Two random variables $X$ and $Y$ possess **absolute independence** (also referred to as **marginal independence**) if and only if observing evidence for $Y$ does not alter the belief state regarding $X$.
+
+Mathematically, absolute independence is defined by the equality:
+
+$$P(X \mid Y) = P(X)$$
+
+Symmetrically, observing $X$ provides no information about $Y$:
+
+$$P(Y \mid X) = P(Y)$$
+
+Using the general product rule of probability, the joint probability distribution of two absolutely independent variables factors cleanly into the product of their individual marginal distributions:
+
+$$\begin{alignat*}{4}
+&& P(X, Y) &= P(X \mid Y) P(Y) && \text{By general Product Rule of probability} \\
+&& &= P(X) P(Y) && \because P(X \mid Y) = P(X) \text{ under absolute independence}
+\end{alignat*}$$
+
+This property generalizes to a vector of $n$ mutually independent random variables $\overrightarrow{X} = (X_1, X_2, \dots, X_n)^T$:
+
+$$P(X_1, X_2, \dots, X_n) = \prod\limits_{i=1}^{n} P(X_i)$$
+
+Applying this factorization property to the extended dentistry and weather domain splits the 32-entry joint distribution into two separate, smaller distributions:
+
+$$P(\text{Toothache}, \text{Catch}, \text{Cavity}, \text{Weather}) = P(\text{Toothache}, \text{Catch}, \text{Cavity}) \cdot P(\text{Weather})$$
+
+### 2.1.3 Classic Example: Independent Coin Flips
+A foundational example of absolute variable independence is a sequence of $n$ repeated coin flips using a fair coin.
+
+Let $C_i \in \{\text{Heads}, \text{Tails}\}$ represent the outcome of the $i$-th coin flip, where the prior probability distribution for any flip is given by $P(C_i = \text{Heads}) = 0.5$ and $P(C_i = \text{Tails}) = 0.5$.
+
+Because each flip is memoryless and physically isolated from preceding trials, observing the outcome of the first $k-1$ flips alters nothing about the probability of the $k$-th flip:
+
+$$P(C_k = \text{Heads} \mid C_1, C_2, \dots, C_{k-1}) = P(C_k = \text{Heads}) = 0.5$$
+
+Without independence, representing the full joint distribution of $n$ boolean coin flips requires storing a joint table of size $2^n$ containing $2^n - 1$ independent probability parameters.
+
+Under absolute independence, the joint probability factors completely:
+
+$$P(C_1, C_2, \dots, C_n) = \prod\limits_{i=1}^{n} P(C_i)$$
+
+This reduces the parameter space complexity from exponential $O(2^n)$ down to linear $O(n)$, requiring only $n$ independent parameters (specifically $P(C_i = \text{Heads})$ for $i = 1, \dots, n$).
+
+## 2.2 Factoring Joint Distributions in AI Systems
+
+### 2.2.1 Complexity Reduction through Problem Decomposition
+In artificial intelligence systems reasoning under uncertainty, memory capacity and computational execution speed are primary constraints. The ability to decompose a large problem into independent components is one of the most effective tools for reducing computational complexity.
+
+When variables are absolutely independent, an AI agent does not need to store or compute probabilities over a single massive joint table. Instead, the agent factors the full joint distribution into a set of completely separate, smaller sub-domain joint tables.
+
+In the extended dental example:
+* Storing the un-factored 4-variable joint table requires $32$ probability entries.
+* Factoring the domain into dentistry variables ($2^3 = 8$ entries) and weather variables ($4$ entries) requires storing only $8 + 4 = 12$ total entries.
+
+By decomposing the knowledge base, probabilistic queries regarding dental health can be computed entirely within the 8-entry sub-table, completely ignoring the weather distribution.
+
+### 2.2.2 World Knowledge, Assumptions, and Risks of False Independence
+Determining whether two variables are independent cannot be performed arbitrarily or solely through numerical manipulation; it requires explicit **world knowledge** about the underlying domain dynamics and causal structures.
+
+While absolute independence offers immense computational savings, it is relatively rare in real-world AI applications. Most variables within a specific problem domain of interest interact with one another. For instance, in medical diagnosis, symptoms like $\text{Toothache}$ and $\text{Catch}$ are **not** mutually independent because both are driven by a common underlying medical condition ($\text{Cavity}$).
+
+If an AI practitioner incorrectly assumes absolute independence between dependent variables, the factored joint expression fails:
+
+$$P(A, B) \neq P(A) P(B) \quad \text{(when } A \text{ and } B \text{ are dependent)}$$
+
+Falsely asserting independence discards crucial correlation information from the knowledge base, introducing significant mathematical errors into posterior inferences and leading the AI system to arrive at invalid or dangerous conclusions.
