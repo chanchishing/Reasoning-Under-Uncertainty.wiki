@@ -308,3 +308,145 @@ This factorized probabilistic structure forms the basis of **naive Bayes models*
    * $2n$ parameters for conditional probability tables $P(E_i \mid C)$ (since each effect requires $P(E_i = \text{True} \mid C = \text{True})$ and $P(E_i = \text{True} \mid C = \text{False}) $)
 
 Total required parameters drop dramatically from $O(2^n)$ (exponential) to $O(n)$ (linear), making large-scale probabilistic reasoning in complex knowledge bases computationally tractable.
+
+# 4. Bayes Rule
+
+## 4.1 Foundations & Derivation of Bayes Rule
+
+### 4.1.1 Thomas Bayes & Reasoning from Effects to Causes
+Bayes Rule is named after Thomas Bayes (an 18th-century minister, mathematician, and philosopher). It represents a fundamental paradigm shift in artificial intelligence and probabilistic reasoning: moving from direct observation to inverse diagnostic inference.
+
+In previous probabilistic frameworks, models primarily evaluated forward probabilities—calculating the likelihood of observing specific effects given a known underlying cause (e.g., $P(\text{Smoke} \mid \text{Fire})$ or $P(\text{Symptoms} \mid \text{Disease}) $). However, real-world intelligent systems operating under uncertainty encounter the exact reverse problem: observing effects (symptoms, sensor readings, alarm signals) and inferring the hidden, unobservable root cause. Bayes Rule provides the exact mathematical mechanism to invert conditional probabilities, allowing AI agents to update their beliefs rationally upon acquiring new evidence.
+
+
+```mermaid
+graph TD
+    A["Unobserved Root Cause / Hypothesis"] -->|"Forward Probability: P(Effect &#124; Cause)"| B["Observable Effects / Evidence"]
+    B -->|"Inverse Probabilistic Inference: Bayes' Rule"| A
+```
+
+### 4.1.2 Mathematical Derivation from Conditional Probability Definition
+Bayes Rule is derived directly from the fundamental definition of conditional probability for two random events $A$ and $B$ (where $P(A) > 0$ and $P(B) > 0$).
+
+$$\begin{alignat*}{4}
+&& P(A \mid B) &= \dfrac{P(A \cap B)}{P(B)} && \text{Definition of conditional probability of } A \text{ given } B \\
+&& P(B \mid A) &= \dfrac{P(A \cap B)}{P(A)} && \text{Definition of conditional probability of } B \text{ given } A \\
+&& P(A \cap B) &= P(B \mid A) P(A) && \text{Express joint probability by rearranging } P(B \mid A) \\
+&& P(A \mid B) &= \dfrac{P(B \mid A) P(A)}{P(B)} && \text{Substitute joint probability } P(A \cap B) \text{ into } P(A \mid B) \\
+\end{alignat*}$$
+
+Replacing general events $A$ and $B$ with the domain-specific concepts of $\text{Cause}$ and $\text{Effect}$ yields the standard operational formulation of Bayes Rule:
+
+$$P(\text{Cause} \mid \text{Effect}) = \dfrac{P(\text{Effect} \mid \text{Cause}) P(\text{Cause})}{P(\text{Effect})}$$
+
+## 4.2 Core Components of Bayes Rule
+
+To apply Bayes Rule effectively in knowledge representation and reasoning, each term in the equation represents a distinct probabilistic concept.
+
+```mermaid
+graph TD
+    Posterior["Posterior Probability: P(Cause | Effect)"]
+    Likelihood["Likelihood: P(Effect | Cause)"]
+    Prior["Prior Probability: P(Cause)"]
+    Evidence["Marginal Evidence: P(Effect)"]
+
+    Likelihood -->|Numerator Product| Posterior
+    Prior -->|Numerator Product| Posterior
+    Evidence -->|Normalizing Denominator| Posterior
+```
+
+### 4.2.1 Prior Probability ($P(\text{Cause}) $)
+The **Prior Probability** $P(\text{Cause})$ represents the baseline probability of the underlying hypothesis or cause before any new evidence or effect is observed. It reflects background world knowledge or historical frequencies within the population (e.g., the baseline prevalence of a cold $P(\text{Cold}) = 0.20$ or a rare disease $P(\text{Virus X}) = 0.02$).
+
+### 4.2.2 Likelihood ($P(\text{Effect} \mid \text{Cause}) $)
+The **Likelihood** $P(\text{Effect} \mid \text{Cause})$ measures the probability that the observable effect or symptom occurs given that the hypothesis or cause is true. This represents forward causal knowledge acquired from clinical data, empirical testing, or domain physics (e.g., the probability that a patient with a cold suffers a cough $P(\text{Cough} \mid \text{Cold}) = 0.50$, or $P(\text{Symptoms} \mid \text{Virus X}) = 0.80$).
+
+### 4.2.3 Evidence / Marginal Likelihood ($P(\text{Effect}) $)
+The **Evidence** (or **Marginal Likelihood**) $P(\text{Effect})$ represents the total probability of observing the effect across all possible states of the world (both when the cause is present and when it is absent). It serves as a scaling factor to ensure the posterior probabilities form a valid probability distribution summing to $1.0$.
+
+### 4.2.4 Posterior Probability ($P(\text{Cause} \mid \text{Effect}) $)
+The **Posterior Probability** $P(\text{Cause} \mid \text{Effect})$ is the updated belief in the cause after observing the specific effect or evidence. It combines prior background knowledge with observed evidence likelihoods.
+
+## 4.3 Case Study: Diagnostic Reasoning for Virus X
+
+### 4.3.1 Problem Setup & Law of Total Probability Expansion
+Consider a medical diagnostic scenario where a patient presents with high fever and severe fatigue.
+
+Let the random variables be defined as:
+* $D$: Patient has Virus X ($D = \text{true}$ if infected, $D = \text{false}$ or $\neg D$ if uninfected).
+* $S$: Patient exhibits symptoms of high fever and severe fatigue ($S = \text{true}$).
+
+Given domain specifications:
+* Baseline disease prevalence (Prior): $P(D) = 0.02 \implies P(\neg D) = 1 - 0.02 = 0.98$.
+* Sensitivity of test/symptoms (Likelihood): $P(S \mid D) = 0.80$.
+* False positive rate (Symptoms from other causes like flu/dehydration): $P(S \mid \neg D) = 0.10$.
+
+To calculate the posterior probability $P(D \mid S)$, we first compute the total marginal probability of symptoms $P(S)$ using the Law of Total Probability:
+
+$$\begin{alignat*}{4}
+&& P(S) &= P(S \mid D) P(D) + P(S \mid \neg D) P(\neg D) && \text{Law of Total Probability expansion over } D \text{ and } \neg D \\
+&& &= (0.80)(0.02) + (0.10)(0.98) && \text{Substitute given numerical values} \\
+&& &= 0.016 + 0.098 && \text{Evaluate products for true positive and false positive rates} \\
+&& &= 0.114 && \text{Sum marginal evidence likelihood } P(S) \\
+\end{alignat*}$$
+
+### 4.3.2 Multi-step Step-by-Step Algebraic Derivation & Calculation
+Now, we apply Bayes Rule to calculate the posterior probability that a patient exhibiting symptoms actually carries Virus X:
+
+$$\begin{alignat*}{4}
+&& P(D \mid S) &= \dfrac{P(S \mid D) P(D)}{P(S)} && \text{Bayes Rule formula} \\
+&& &= \dfrac{P(S \mid D) P(D)}{P(S \mid D) P(D) + P(S \mid \neg D) P(\neg D)} && \text{Expand denominator using Law of Total Probability} \\
+&& &= \dfrac{(0.80)(0.02)}{0.114} && \text{Substitute numerator product } (0.016) \text{ and denominator } (0.114) \\
+&& &= \dfrac{0.016}{0.114} && \text{Simplify fraction} \\
+&& &\approx 0.14035 \quad (\approx 14.04\%) && \text{Final posterior probability} \\
+\end{alignat*}$$
+
+Despite the symptoms occurring in $80\%$ of infected individuals, a patient presenting with symptoms has only approximately a $14\%$ chance of actually having Virus X.
+
+### 4.3.3 Population & Frequency Intuition ($10,000$ Patients Breakdown)
+To build intuitive clarity on why the posterior probability is significantly lower than the symptom sensitivity ($80\%$), consider a representative population of $N = 10,000$ patients.
+
+```mermaid
+graph TD
+    Pop["Total Population: 10,000 Patients"]
+    Infected["Infected Group P(D)=0.02: 200 Patients"]
+    Healthy["Uninfected Group P(~D)=0.98: 9,800 Patients"]
+
+    InfSym["Symptomatic True Positives P(S|D)=0.80: 160"]
+    InfAsym["Asymptomatic False Negatives: 40"]
+
+    HltSym["Symptomatic False Positives P(S|~D)=0.10: 980"]
+    HltAsym["Asymptomatic True Negatives: 8,820"]
+
+    Pop --> Infected
+    Pop --> Healthy
+
+    Infected --> InfSym
+    Infected --> InfAsym
+
+    Healthy --> HltSym
+    Healthy --> HltAsym
+```
+
+Numerical breakdown:
+1. **Infected Subpopulation ($200$ patients)**:
+   * **Symptomatic ($S \cap D$)**: $200 \times 0.80 = 160$ patients.
+   * **Asymptomatic ($\neg S \cap D$)**: $200 \times 0.20 = 40$ patients.
+2. **Uninfected Subpopulation ($9,800$ patients)**:
+   * **Symptomatic ($S \cap \neg D$)**: $9,800 \times 0.10 = 980$ patients (false positives due to flu, cold, or fatigue).
+   * **Asymptomatic ($\neg S \cap \neg D$)**: $9,800 \times 0.90 = 8,820$ patients.
+3. **Total Symptomatic Pool ($S$)**:
+   $$\text{Total Symptomatic} = 160 + 980 = 1,140 \text{ patients}$$
+4. **Proportion of True Virus X Carriers in Symptomatic Pool**:
+   $$P(D \mid S) = \dfrac{160}{1,140} = \dfrac{16}{114} \approx 0.14035 \quad (14.04\%)$$
+
+Out of $1,140$ total symptomatic individuals in the hospital clinic, $980$ do **not** have Virus X. Thus, the vast majority ($85.96\%$) of symptomatic individuals suffer from alternative ailments.
+
+### 4.3.4 Mathematical Intuition: Why Low Prior Probability Dominates High Likelihood
+The counterintuitive result of the Virus X case study highlights a fundamental principle in probabilistic inference under uncertainty: **The Base Rate Fallacy**.
+
+When a target condition is rare ($P(D) = 0.02$), the vast size of the uninfected population ($98\%$) amplifies even a small false positive rate ($10\%$). As a result, the absolute number of false positives ($980$) drastically outweighs the total number of true positives ($160$).
+
+$$\text{False Positives } (980) \gg \text{True Positives } (160)$$
+
+In AI knowledge representation, ignoring the prior probability $P(\text{Cause})$ and equating $P(\text{Effect} \mid \text{Cause})$ with $P(\text{Cause} \mid \text{Effect})$ leads to severe diagnostic errors. Bayes Rule mathematically guarantees that baseline prior frequencies correctly balance symptom likelihoods.
