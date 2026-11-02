@@ -1,3 +1,130 @@
+# 0. Mathematical Foundations & Prerequisites
+
+## 0.1 Law of Total Probability
+
+### 0.1.1 Concept & Partitioning of the Sample Space
+The Law of Total Probability is a fundamental theorem in probability theory that enables the computation of the marginal probability of an event by expressing it as the sum of its conditional probabilities across a set of mutually exclusive and exhaustive scenarios.
+
+Consider a sample space $\Omega$. A set of events $\{B_1, B_2, \dots, B_n\}$ forms a **partition** of the sample space $\Omega$ if and only if they satisfy three conditions:
+1. **Mutually Exclusive**: $B_i \cap B_j = \emptyset$ for all $i \neq j$. No two partitioning events can occur simultaneously.
+2. **Exhaustive**: $\bigcup\limits_{i=1}^{n} B_i = \Omega$. The union of all partitioning events covers the entire sample space.
+3. **Non-zero Probabilities**: $P(B_i) > 0$ for all $i = 1, 2, \dots, n$.
+
+For any target event $A \subseteq \Omega$, the event $A$ can be decomposed into disjoint intersections with each element of the partition:
+
+$$A = A \cap \Omega = A \cap \left( \bigcup\limits_{i=1}^{n} B_i \right) = \bigcup\limits_{i=1}^{n} (A \cap B_i)$$
+
+```mermaid
+graph TD
+    Omega["Sample Space Ω"] --> B1["Partition B_1"]
+    Omega --> B2["Partition B_2"]
+    Omega --> Bn["Partition B_n"]
+    B1 --> Inter1["A ∩ B_1"]
+    B2 --> Inter2["A ∩ B_2"]
+    Bn --> Intern["A ∩ B_n"]
+    Inter1 --> TotalA["Total Event A = ∑ P(A ∩ B_i)"]
+    Inter2 --> TotalA
+    Intern --> TotalA
+```
+
+### 0.1.2 Formal Proof of the Law of Total Probability
+Using the axioms of probability (specifically finite additivity for mutually exclusive events) and the multiplication rule of conditional probability, we prove the Law of Total Probability formally.
+
+**Theorem**: Let $\{B_1, B_2, \dots, B_n\}$ be a partition of the sample space $\Omega$ with $P(B_i) > 0$ for all $i$. For any event $A$:
+
+$$P(A) = \sum\limits_{i=1}^{n} P(A \mid B_i) P(B_i)$$
+
+**Proof**:
+
+$$\begin{alignat*}{4}
+&& A &= A \cap \Omega && \text{Identity property of sets} \\
+&& &= A \cap \left( \bigcup\limits_{i=1}^{n} B_i \right) && \text{Partition definition: } \bigcup\limits_{i=1}^{n} B_i = \Omega \\
+&& &= \bigcup\limits_{i=1}^{n} (A \cap B_i) && \text{Distributive law of set intersection over union} \\
+&& P(A) &= P\left( \bigcup\limits_{i=1}^{n} (A \cap B_i) \right) && \text{Apply probability measure to both sides} \\
+&& &= \sum\limits_{i=1}^{n} P(A \cap B_i) && \because (A \cap B_i) \cap (A \cap B_j) = \emptyset \text{ (Axiom of Additivity)} \\
+&& &= \sum\limits_{i=1}^{n} P(A \mid B_i) P(B_i) && \because P(A \cap B_i) = P(A \mid B_i) P(B_i) \text{ (Multiplication Rule)} \\
+\end{alignat*}$$
+
+### 0.1.3 Operational Role in Marginal Likelihood Expansion & Inference
+In probabilistic reasoning and Bayesian networks, the Law of Total Probability serves as the foundational mechanism for **marginalization** (summing out unobserved query/nuisance variables).
+
+When calculating the marginal likelihood of an evidence event $E$ across a discrete random hypothesis variable $Y \in \{y_1, y_2, \dots, y_k\}$, the Law of Total Probability expands $P(E)$ as:
+
+$$P(E) = \sum\limits_{j=1}^{k} P(E \mid Y = y_j) P(Y = y_j)$$
+
+This expansion guarantees that the marginal likelihood in the denominator of Bayes Rule acts as a proper normalizing denominator, ensuring that posterior probabilities sum to $1.0$.
+
+## 0.2 General Chain Rule of Probability
+
+### 0.2.1 Mathematical Formulation for $n$ Arbitrary Random Variables
+The General Chain Rule of Probability (also known as the General Product Rule) permits the decomposition of any arbitrary joint probability distribution into a sequence of conditional probabilities, without making any independence or conditional independence assumptions.
+
+For any sequence of $n$ discrete or continuous random variables $X_1, X_2, \dots, X_n$:
+
+$$P(X_1, X_2, \dots, X_n) = P(X_1) P(X_2 \mid X_1) P(X_3 \mid X_1, X_2) \cdots P(X_n \mid X_1, X_2, \dots, X_{n-1})$$
+
+In product notation:
+
+$$P(X_1, X_2, \dots, X_n) = \prod\limits_{i=1}^{n} P(X_i \mid X_1, X_2, \dots, X_{i-1})$$
+
+where $P(X_1 \mid X_0) \equiv P(X_1)$ by convention.
+
+### 0.2.2 Formal Proof via Mathematical Induction
+We prove the General Chain Rule for $n$ variables using mathematical induction on $n$.
+
+**Base Step ($n = 2$)**:
+By the standard definition of conditional probability for two random variables $X_1$ and $X_2$:
+
+$$P(X_1, X_2) = P(X_2 \mid X_1) P(X_1)$$
+
+This holds by definition.
+
+**Inductive Hypothesis**:
+Assume the rule holds for $k$ variables ($k \ge 2$):
+
+$$P(X_1, X_2, \dots, X_k) = \prod\limits_{i=1}^{k} P(X_i \mid X_1, \dots, X_{i-1})$$
+
+**Inductive Step ($n = k + 1$)**:
+We evaluate the joint distribution of $k + 1$ variables $P(X_1, X_2, \dots, X_k, X_{k+1})$. Treat the grouping $(X_1, \dots, X_k)$ as a single composite event $Y$:
+
+$$\begin{alignat*}{4}
+&& P(X_1, \dots, X_k, X_{k+1}) &= P(Y, X_{k+1}) && \text{Let } Y = (X_1, \dots, X_k) \\
+&& &= P(X_{k+1} \mid Y) P(Y) && \text{Apply base definition of conditional probability} \\
+&& &= P(X_{k+1} \mid X_1, \dots, X_k) P(X_1, \dots, X_k) && \text{Substitute back } Y = (X_1, \dots, X_k) \\
+&& &= P(X_{k+1} \mid X_1, \dots, X_k) \left[ \prod\limits_{i=1}^{k} P(X_i \mid X_1, \dots, X_{i-1}) \right] && \text{Apply Inductive Hypothesis} \\
+&& &= \prod\limits_{i=1}^{k+1} P(X_i \mid X_1, \dots, X_{i-1}) && \text{Combine terms into single product} \\
+\end{alignat*}$$
+
+By the principle of mathematical induction, the General Chain Rule holds for all $n \ge 2$. $\blacksquare$
+
+### 0.2.3 Parameter Complexity Analysis ($O(2^n)$ Exponential Growth)
+While the General Chain Rule is universally true for any joint probability distribution, executing exact probabilistic inference using the full chain rule faces severe computational scaling challenges.
+
+Consider a system composed of $n$ binary random variables $X_i \in \{0, 1\}$.
+* Variable $X_1$ requires $1$ independent parameter ($P(X_1 = 1) $).
+* Variable $X_2 \mid X_1$ requires $2$ parameters ($P(X_2 = 1 \mid X_1 = 0)$ and $P(X_2 = 1 \mid X_1 = 1) $).
+* Variable $X_3 \mid X_1, X_2$ requires $2^2 = 4$ parameters.
+* In general, the $i$-th variable $P(X_i \mid X_1, \dots, X_{i-1})$ requires $2^{i-1}$ parameters.
+
+Summing the total parameters across all $n$ variables:
+
+$$\begin{alignat*}{4}
+&& \text{Total Parameters} &= \sum\limits_{i=1}^{n} 2^{i-1} && \text{Sum of conditional probability table entries} \\
+&& &= 1 + 2 + 4 + \dots + 2^{n-1} && \text{Geometric series expansion} \\
+&& &= 2^n - 1 && \text{Closed-form evaluation of geometric series} \\
+\end{alignat*}$$
+
+Thus, representing a general joint distribution of $n$ binary variables requires $O(2^n)$ parameters. For a modern AI domain with $n = 100$ features, $2^{100} - 1 \approx 1.26 \times 10^{30}$ parameters, rendering full joint inference computationally intractable in memory space and processing time.
+
+### 0.2.4 Transition to Independence Assumptions
+The exponential parameter growth $O(2^n)$ of the General Chain Rule provides the primary motivation for introducing structural domain assumptions in Knowledge Representation & Reasoning:
+
+1. **Absolute (Marginal) Independence** (Section 2 below): Assumes variables do not influence each other ($P(X_i \mid X_1, \dots, X_{i-1}) = P(X_i) $), reducing complexity from $O(2^n)$ to $O(n)$.
+2. **Conditional Independence** (Section 3 below): Assumes variables are independent given a shared cause ($P(E_i \mid C, E_1, \dots, E_{i-1}) = P(E_i \mid C) $), retaining parameter efficiency ($O(n) $) while preserving essential causal dependencies in Bayesian Networks.
+
+
+
+
 # 1. Probabilistic Inference
 
 ## 1.1 Knowledge Base & Full Joint Distribution
