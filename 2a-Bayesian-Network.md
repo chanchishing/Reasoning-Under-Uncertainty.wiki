@@ -286,3 +286,254 @@ The observation that the patient is a smoker **explains away** the presence of c
 | **Common Effect (V-Structure)** | $A \to B \leftarrow C$ | $B$ Unobserved | Blocked | $A \perp C$ |
 | | | $B$ Observed | Active | $A \not\perp C \mid B$ |
 
+# 3. Probabilistic Reasoning & Step-by-Step Algebraic Derivations
+
+## 3.1 Mathematical Foundation of the 5-Node Reference Architecture ($A, B \to C \to D, E$)
+
+In probabilistic reasoning, a Bayesian Network allows us to perform exact inference by answering query questions about unobserved state variables given observed evidence. To establish mathematical rigor, we first establish the general algebraic derivations for the 5-node reference architecture ($A, B \to C \to D, E$), matching the concrete medical diagnostic topology ($P, S \to C \to X, B$).
+
+```mermaid
+graph TD
+    A[Node A: Pollution / P] --> C[Node C: Cancer / C]
+    B[Node B: Smoker / S] --> C
+    C --> D[Node D: X-ray / X]
+    C --> E[Node E: Dyspnea / B]
+```
+
+### 3.1.1 Algebraic Derivation of the Full Joint Distribution $P(A, B, C, D, E)$
+
+By the General Chain Rule of Probability, the joint distribution of the five random variables $A, B, C, D, E$ without any conditional independence assumptions expands as:
+
+$$
+P(A, B, C, D, E) = P(A) \cdot P(B \mid A) \cdot P(C \mid A, B) \cdot P(D \mid A, B, C) \cdot P(E \mid A, B, C, D)
+$$
+
+Applying the structural conditional independence assertions encoded in the DAG topology:
+1. $A$ and $B$ are root nodes with no parents ($\text{Parents}(A) = \emptyset, \text{Parents}(B) = \emptyset$), and are marginally independent: $P(B \mid A) = P(B)$.
+2. $C$ depends directly only on its immediate parents $A$ and $B$: $\text{Parents}(C) = \{A, B\}$.
+3. Leaf node $D$ is conditionally independent of all non-descendants given its parent $C$: $P(D \mid A, B, C) = P(D \mid C)$.
+4. Leaf node $E$ is conditionally independent of all non-descendants given its parent $C$: $P(E \mid A, B, C, D) = P(E \mid C)$.
+
+Substituting these local conditional distributions yields the core factorization formula:
+
+$$
+\begin{alignat*}{4}
+&& P(A, B, C, D, E) &= P(A) \cdot P(B \mid A) \cdot P(C \mid A, B) \cdot P(D \mid A, B, C) \cdot P(E \mid A, B, C, D) && \text{General Chain Rule} \\
+&& &= P(A) \cdot P(B) \cdot P(C \mid A, B) \cdot P(D \mid C) \cdot P(E \mid C) && \text{Apply Markov Property Simplifications} \\
+\end{alignat*}
+$$
+
+### 3.1.2 Algebraic Derivation of Middle Node Marginal $P(C)$ via Parent Summation
+
+Before evaluating downstream leaf nodes or computing posterior probabilities, we must compute the marginal probability $P(C = \text{True})$ of the intermediate node $C$.
+
+Because $C$ depends directly on parents $A$ and $B$, $P(C)$ is obtained by marginalizing (summing out) all possible boolean combinations of $A$ and $B$ using the Law of Total Probability:
+
+$$
+\begin{alignat*}{4}
+&& P(C) &= \sum\limits_{a \in \{a, \neg a\}} \sum\limits_{b \in \{b, \neg b\}} P(C, a, b) && \text{Law of Total Probability} \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} \sum\limits_{b \in \{b, \neg b\}} P(C \mid a, b) \cdot P(a, b) && \text{Definition of Conditional Probability} \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} \sum\limits_{b \in \{b, \neg b\}} P(C \mid a, b) \cdot P(a) \cdot P(b) && \because A \perp B \text{ (Marginal Independence of Root Causes)} \\
+\end{alignat*}
+$$
+
+#### Numerical Calculation for $P(C = \text{True})$ in the Medical Domain
+Using the parameters from Section 2.1:
+* $P(P = \text{High}) = 0.10, \quad P(P = \text{Low}) = 0.90$
+* $P(S = \text{True}) = 0.30, \quad P(S = \text{False}) = 0.70$
+* $P(C \mid P_{\text{high}}, S_{\text{true}}) = 0.050, \quad P(C \mid P_{\text{high}}, S_{\text{false}}) = 0.020$
+* $P(C \mid P_{\text{low}}, S_{\text{true}}) = 0.030, \quad P(C \mid P_{\text{low}}, S_{\text{false}}) = 0.001$
+
+Expanding the four terms of the summation:
+
+$$
+\begin{alignat*}{4}
+&& P(C) &= P(C \mid P_{\text{high}}, S_{\text{true}}) P(P_{\text{high}}) P(S_{\text{true}}) + P(C \mid P_{\text{high}}, S_{\text{false}}) P(P_{\text{high}}) P(S_{\text{false}}) && \\
+&& &+ P(C \mid P_{\text{low}}, S_{\text{true}}) P(P_{\text{low}}) P(S_{\text{true}}) + P(C \mid P_{\text{low}}, S_{\text{false}}) P(P_{\text{low}}) P(S_{\text{false}}) && \\
+&& &= (0.050 \times 0.10 \times 0.30) + (0.020 \times 0.10 \times 0.70) && \\
+&& &+ (0.030 \times 0.90 \times 0.30) + (0.001 \times 0.90 \times 0.70) && \\
+&& &= 0.00150 + 0.00140 + 0.00810 + 0.00063 && \\
+&& &= 0.01163 && \\
+\end{alignat*}
+$$
+
+Thus, the prior baseline likelihood of a patient having lung cancer in this population is $P(C = \text{True}) = 0.01163$ ($1.163\%$), and $P(C = \text{False}) = 1 - 0.01163 = 0.98837$.
+
+## 3.2 Diagnostic Reasoning (Child-to-Parent / Bottom-Up Inference)
+
+Diagnostic reasoning involves updating beliefs about an unobserved underlying cause based on observed symptoms or evidence (inferring cause from effect).
+
+### 3.2.1 General Algebraic Derivation of Posterior $P(C \mid E)$ and Child Marginal $P(E)$
+
+Consider observing symptom $E$ (e.g., Dyspnea $B$). We wish to derive the posterior probability $P(C \mid E)$ of the parent node $C$.
+
+#### Step 1: Child Marginal $P(E)$ Derivation
+By the Law of Total Probability, the marginal probability of symptom $E$ is obtained by marginalizing over the parent variable $C$:
+
+$$
+\begin{alignat*}{4}
+&& P(E) &= \sum\limits_{c \in \{c, \neg c\}} P(E, c) && \text{Law of Total Probability} \\
+&& &= \sum\limits_{c \in \{c, \neg c\}} P(E \mid c) \cdot P(c) && \text{Definition of Conditional Probability} \\
+&& &= P(E \mid C) P(C) + P(E \mid \neg C) P(\neg C) && \text{Expand Binary Summation} \\
+\end{alignat*}
+$$
+
+#### Step 2: Posterior $P(C \mid E)$ Derivation
+Applying Bayes' Rule:
+
+$$
+\begin{alignat*}{4}
+&& P(C \mid E) &= \dfrac{P(E \mid C) \cdot P(C)}{P(E)} && \text{Apply Bayes' Rule} \\
+&& &= \dfrac{P(E \mid C) \cdot P(C)}{P(E \mid C) P(C) + P(E \mid \neg C) P(\neg C)} && \text{Substitute Marginal Expansion of } P(E) \\
+\end{alignat*}
+$$
+
+### 3.2.2 Step-by-Step Numerical Calculation: $P(\text{Cancer} \mid \text{Dyspnea})$
+
+We apply this derivation to calculate $P(C = \text{True} \mid B = \text{True})$, the posterior probability of cancer given that the patient presents with shortness of breath.
+
+#### Parameters:
+* $P(C = \text{True}) = 0.01163 \implies P(C = \text{False}) = 0.98837$
+* $P(B = \text{True} \mid C = \text{True}) = 0.65$
+* $P(B = \text{True} \mid C = \text{False}) = 0.30$
+
+#### 1. Marginal Probability of Dyspnea $P(B = \text{True})$:
+
+$$
+\begin{alignat*}{4}
+&& P(B = \text{True}) &= P(B \mid C) P(C) + P(B \mid \neg C) P(\neg C) && \\
+&& &= (0.65 \times 0.01163) + (0.30 \times 0.98837) && \\
+&& &= 0.0075595 + 0.2965110 && \\
+&& &= 0.3040705 && \\
+\end{alignat*}
+$$
+
+#### 2. Diagnostic Posterior $P(C = \text{True} \mid B = \text{True})$:
+
+$$
+\begin{alignat*}{4}
+&& P(C = \text{True} \mid B = \text{True}) &= \dfrac{P(B \mid C) P(C)}{P(B)} && \\
+&& &= \dfrac{0.65 \times 0.01163}{0.3040705} && \\
+&& &= \dfrac{0.0075595}{0.3040705} && \\
+&& &\approx 0.02486 && \\
+\end{alignat*}
+$$
+
+#### Interpretation
+Observing shortness of breath ($B = \text{True}$) increases the patient's probability of having lung cancer from the baseline prior of $1.163\%$ to $2.486\%$ (more than doubling the posterior risk).
+
+## 3.3 Predictive Reasoning (Parent-to-Child / Top-Down Inference)
+
+Predictive reasoning involves updating beliefs about a downstream effect based on known prior conditions or causes (inferring effect from cause).
+
+### 3.3.1 General Algebraic Derivation of Posterior $P(C \mid B_{\text{root}})$
+
+Consider observing that root node $B$ (Smoker $S$) is $\text{True}$. We wish to calculate the predictive probability of intermediate node $C$ ($\text{Cancer}$).
+
+#### Derivation:
+Since $C$ depends on both root parents $A$ and $B$, when $B$ is observed, parent $A$ must be marginalized (summed out):
+
+$$
+\begin{alignat*}{4}
+&& P(C \mid B) &= \sum\limits_{a \in \{a, \neg a\}} P(C, a \mid B) && \text{Law of Total Probability} \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} \dfrac{P(C, a, B)}{P(B)} && \text{Definition of Conditional Probability} \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} \dfrac{P(a) P(B) P(C \mid a, B)}{P(B)} && \text{Factorization of Joint } P(a, B, C) \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} P(a) P(C \mid a, B) && \text{Cancel } P(B) \\
+&& &= P(A = \text{High}) P(C \mid A_{\text{high}}, B) + P(A = \text{Low}) P(C \mid A_{\text{low}}, B) && \text{Expand Summation} \\
+\end{alignat*}
+$$
+
+### 3.3.2 Step-by-Step Numerical Calculation: $P(\text{Cancer} \mid \text{Smoker})$
+
+We compute $P(C = \text{True} \mid S = \text{True})$, the predictive probability of lung cancer given that the patient is a smoker.
+
+#### Parameters:
+* $P(P = \text{High}) = 0.10, \quad P(P = \text{Low}) = 0.90$
+* $P(C \mid P_{\text{high}}, S_{\text{true}}) = 0.050$
+* $P(C \mid P_{\text{low}}, S_{\text{true}}) = 0.030$
+
+#### Computation:
+
+$$
+\begin{alignat*}{4}
+&& P(C = \text{True} \mid S = \text{True}) &= P(P_{\text{high}}) P(C \mid P_{\text{high}}, S_{\text{true}}) + P(P_{\text{low}}) P(C \mid P_{\text{low}}, S_{\text{true}}) && \\
+&& &= (0.10 \times 0.050) + (0.90 \times 0.030) && \\
+&& &= 0.0050 + 0.0270 && \\
+&& &= 0.0320 && \\
+\end{alignat*}
+$$
+
+#### Interpretation
+Knowing that the patient is a smoker increases the predictive probability of developing cancer from the baseline prior of $1.163\%$ up to $3.200\%$.
+
+## 3.4 Intercausal Reasoning (Mutual Causes & Explaining Away)
+
+Intercausal reasoning involves updating beliefs about one root cause ($A = \text{Pollution}$) when evidence is obtained about another root cause ($B = \text{Smoker}$) given that their common effect ($C = \text{Cancer}$) or a downstream symptom ($E = \text{Dyspnea}$) has been observed.
+
+### 3.4.1 General Algebraic Derivation of Root Posteriors $P(A \mid C)$ and $P(A \mid C, B)$
+
+#### 1. Derivation of $P(A \mid C)$ (Single Cause Given Intermediate Effect)
+Applying Bayes' Rule:
+
+$$
+\begin{alignat*}{4}
+&& P(A \mid C) &= \dfrac{P(A, C)}{P(C)} && \text{Bayes' Rule} \\
+&& &= \dfrac{\sum\limits_{b} P(A, b, C)}{P(C)} && \text{Marginalize Root Parent } B \\
+&& &= \dfrac{\sum\limits_{b} P(A) P(b) P(C \mid A, b)}{P(C)} && \text{Substitute Joint Factorization} \\
+&& &= \dfrac{P(A) \sum\limits_{b} P(b) P(C \mid A, b)}{P(C)} && \text{Factor out } P(A) \\
+\end{alignat*}
+$$
+
+#### 2. Derivation of $P(A \mid C, B)$ (Root Posterior Given Effect AND Competing Cause)
+When both effect $C$ and competing cause $B$ are observed:
+
+$$
+\begin{alignat*}{4}
+&& P(A \mid C, B) &= \dfrac{P(A, B, C)}{P(B, C)} && \text{Definition of Conditional Probability} \\
+&& &= \dfrac{P(A) P(B) P(C \mid A, B)}{P(B) P(C \mid B)} && \text{Factor Numerator and Denominator} \\
+&& &= \dfrac{P(A) P(C \mid A, B)}{P(C \mid B)} && \text{Cancel Common Term } P(B) \\
+\end{alignat*}
+$$
+
+### 3.4.2 Step-by-Step Numerical Calculation: $P(\text{Pollution} \mid \text{Cancer})$ vs. $P(\text{Pollution} \mid \text{Cancer}, \text{Smoker})$
+
+We now numerically demonstrate the **explaining away phenomenon** by comparing the posterior probability of High Pollution given Cancer alone versus given both Cancer and Smoking.
+
+#### Parameters:
+* $P(P = \text{High}) = 0.10, \quad P(P = \text{Low}) = 0.90$
+* $P(S = \text{True}) = 0.30, \quad P(S = \text{False}) = 0.70$
+* $P(C = \text{True}) = 0.01163$
+* $P(C = \text{True} \mid S = \text{True}) = 0.0320$
+
+#### 1. Calculation of $P(P = \text{High} \mid C = \text{True})$:
+
+$$
+\begin{alignat*}{4}
+&& P(P_{\text{high}} \mid C) &= \dfrac{P(P_{\text{high}}) \left[ P(S_{\text{true}}) P(C \mid P_{\text{high}}, S_{\text{true}}) + P(S_{\text{false}}) P(C \mid P_{\text{high}}, S_{\text{false}}) \right]}{P(C)} && \\
+&& &= \dfrac{0.10 \times \left[ (0.30 \times 0.050) + (0.70 \times 0.020) \right]}{0.01163} && \\
+&& &= \dfrac{0.10 \times [ 0.0150 + 0.0140 ]}{0.01163} && \\
+&& &= \dfrac{0.10 \times 0.0290}{0.01163} && \\
+&& &= \dfrac{0.00290}{0.01163} && \\
+&& &\approx 0.24936 \quad (24.936\%) && \\
+\end{alignat*}
+$$
+
+Learning that the patient has cancer increases the posterior probability of high pollution exposure from $10\%$ to $24.936\%$.
+
+#### 2. Calculation of $P(P = \text{High} \mid C = \text{True}, S = \text{True})$:
+
+$$
+\begin{alignat*}{4}
+&& P(P_{\text{high}} \mid C, S_{\text{true}}) &= \dfrac{P(P_{\text{high}}) P(C \mid P_{\text{high}}, S_{\text{true}})}{P(C \mid S_{\text{true}})} && \\
+&& &= \dfrac{0.10 \times 0.050}{0.0320} && \\
+&& &= \dfrac{0.0050}{0.0320} && \\
+&& &= 0.15625 \quad (15.625\%) && \\
+\end{alignat*}
+$$
+
+#### Theoretical Conclusion & Intuition of Explaining Away
+Comparing the two posteriors:
+* $P(P = \text{High} \mid C = \text{True}) = 24.936\%$
+* $P(P = \text{High} \mid C = \text{True}, S = \text{True}) = 15.625\%$
+
+When cancer is observed ($C = \text{True}$), learning that the patient is a smoker ($S = \text{True}$) **explains away** the cancer diagnosis. Because smoking is a strong independent cause of cancer, discovering that the patient smokes significantly reduces the likelihood that high pollution was the primary underlying cause (dropping the posterior from $24.936\%$ down to $15.625\%$).
