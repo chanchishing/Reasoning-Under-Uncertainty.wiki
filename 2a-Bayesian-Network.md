@@ -426,6 +426,7 @@ Observing shortness of breath ($B = \text{True}$) increases the patient's probab
 
 Predictive reasoning involves updating beliefs about a downstream effect based on known prior conditions or causes (inferring effect from cause).
 
+
 ### 3.3.1 General Algebraic Derivation of Posterior $P(C \mid B_{\text{root}})$
 
 Consider observing that root node $B$ (Smoker $S$) is $\text{True}$. We wish to calculate the predictive probability of intermediate node $C$ ($\text{Cancer}$).
@@ -437,11 +438,29 @@ $$
 \begin{alignat*}{4}
 && P(C \mid B) &= \sum\limits_{a \in \{a, \neg a\}} P(C, a \mid B) && \text{Law of Total Probability} \\
 && &= \sum\limits_{a \in \{a, \neg a\}} \dfrac{P(C, a, B)}{P(B)} && \text{Definition of Conditional Probability} \\
-&& &= \sum\limits_{a \in \{a, \neg a\}} \dfrac{P(a) P(B) P(C \mid a, B)}{P(B)} && \text{Factorization of Joint } P(a, B, C) \\
-&& &= \sum\limits_{a \in \{a, \neg a\}} P(a) P(C \mid a, B) && \text{Cancel } P(B) \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} \dfrac{P(a) \cdot P(B) \cdot P(C \mid a, B)}{P(B)} && \text{Substitute Joint Factorization } P(C, a, B) \\
+&& &= \sum\limits_{a \in \{a, \neg a\}} P(a) P(C \mid a, B) && \text{Cancel Common Term } P(B) \\
 && &= P(A = \text{High}) P(C \mid A_{\text{high}}, B) + P(A = \text{Low}) P(C \mid A_{\text{low}}, B) && \text{Expand Summation} \\
 \end{alignat*}
 $$
+
+#### Detailed Derivation of Joint Term $P(C, a, B)$ via Topological Expansion
+To expand the joint probability $P(C, a, B)$ into terms that map directly to the stored Conditional Probability Tables (CPTs), we expand by the General Chain Rule strictly in **topological order** (ordering parents before children: $A \to B \to C$):
+
+$$
+\begin{alignat*}{4}
+&& P(C, a, B) &= P(a, B, C) && \text{Reorder Joint Variables} \\
+&& &= P(a) \cdot P(B \mid a) \cdot P(C \mid a, B) && \text{Apply General Chain Rule in Topological Order} \\
+&& &= P(a) \cdot P(B) \cdot P(C \mid a, B) && \because A \perp B \text{ (Marginal Independence of Root Nodes } A \text{ and } B\text{)} \\
+\end{alignat*}
+$$
+
+**Why Topological Expansion Matters:**
+1. **Prior Term $P(a)$**: Represents the unconditioned prior probability of root node $A$.
+2. **Prior Term $P(B)$**: Because root causes $A$ and $B$ share no parents or unobserved common ancestors, they are marginally independent ($A \perp B$). Thus, $P(B \mid a)$ simplifies directly to $P(B)$.
+3. **CPT Term $P(C \mid a, B)$**: Maps directly to the local Conditional Probability Table stored at child node $C$ given its parents.
+
+*Note:* Expanding out of topological order (e.g., $P(a, B, C) = P(a) P(C \mid a) P(B \mid a, C) $) introduces non-CPT terms like $P(C \mid a)$ and diagnostic terms like $P(B \mid a, C)$, which are not directly available in the network tables.
 
 ### 3.3.2 Step-by-Step Numerical Calculation: $P(\text{Cancer} \mid \text{Smoker})$
 
