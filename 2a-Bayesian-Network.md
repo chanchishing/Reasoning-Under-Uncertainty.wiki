@@ -533,7 +533,7 @@ $$
 && &= \dfrac{0.10 \times [ 0.0150 + 0.0140 ]}{0.01163} && \\
 && &= \dfrac{0.10 \times 0.0290}{0.01163} && \\
 && &= \dfrac{0.00290}{0.01163} && \\
-&& &\approx 0.24936 \quad (24.936\%) && \\
+&& &\approx 0.24936 \quad (24.936\\%) && \\
 \end{alignat*}
 $$
 
@@ -546,13 +546,13 @@ $$
 && P(P_{\text{high}} \mid C, S_{\text{true}}) &= \dfrac{P(P_{\text{high}}) P(C \mid P_{\text{high}}, S_{\text{true}})}{P(C \mid S_{\text{true}})} && \\
 && &= \dfrac{0.10 \times 0.050}{0.0320} && \\
 && &= \dfrac{0.0050}{0.0320} && \\
-&& &= 0.15625 \quad (15.625\%) && \\
+&& &= 0.15625 \quad (15.625\\%) && \\
 \end{alignat*}
 $$
 
 #### Theoretical Conclusion & Intuition of Explaining Away
 Comparing the two posteriors:
-* $P(P = \text{High} \mid C = \text{True}) = 24.936\%$
-* $P(P = \text{High} \mid C = \text{True}, S = \text{True}) = 15.625\%$
+* $P(P = \text{High} \mid C = \text{True}) = 24.936\\%$
+* $P(P = \text{High} \mid C = \text{True}, S = \text{True}) = 15.625\\%$
 
-When cancer is observed ($C = \text{True}$), learning that the patient is a smoker ($S = \text{True}$) **explains away** the cancer diagnosis. Because smoking is a strong independent cause of cancer, discovering that the patient smokes significantly reduces the likelihood that high pollution was the primary underlying cause (dropping the posterior from $24.936\%$ down to $15.625\%$).
+When cancer is observed ($C = \text{True}$), learning that the patient is a smoker ($S = \text{True}$) **explains away** the cancer diagnosis. Because smoking is a strong independent cause of cancer, discovering that the patient smokes significantly reduces the likelihood that high pollution was the primary underlying cause (dropping the posterior from $24.936\\%$ down to $15.625\\%$).
