@@ -48,7 +48,7 @@ By the General Chain Rule of Probability, any joint distribution can be expanded
 
 $$P(X_1, X_2, \dots, X_n) = \prod\limits_{i=1}^{n} P(X_i \mid X_1, X_2, \dots, X_{i-1})$$
 
-A Bayesian Network asserts the **Markov Blanket Assumption**: a node $X_i$ is conditionally independent of all its non-descendants given its immediate parents $\text{Parents}(X_i)$. 
+A Bayesian Network asserts the **Local Markov Property** (also known as the Parental Markov Condition): a node $X_i$ is conditionally independent of all its non-descendants given its immediate parents $\text{Parents}(X_i)$. 
 
 Applying this conditional independence simplification to each term in the product converts the general condition $P(X_i \mid X_1, \dots, X_{i-1})$ directly into $P(X_i \mid \text{Parents}(X_i))$. 
 
@@ -357,7 +357,7 @@ $$
 \end{alignat*}
 $$
 
-Thus, the prior baseline likelihood of a patient having lung cancer in this population is $P(C = \text{True}) = 0.01163$ ($1.163\%$), and $P(C = \text{False}) = 1 - 0.01163 = 0.98837$.
+Thus, the prior baseline likelihood of a patient having lung cancer in this population is $P(C = \text{True}) = 0.01163$ ($1.163\\%$), and $P(C = \text{False}) = 1 - 0.01163 = 0.98837$.
 
 ## 3.2 Diagnostic Reasoning (Child-to-Parent / Bottom-Up Inference)
 
