@@ -83,16 +83,16 @@ The quantitative parameters for this network are defined as follows:
 1. **Root Node $F$ (Prior Probability)**:
    $$P(F = \text{True}) = 0.01 \implies P(F = \text{False}) = 0.99$$
 
-2. **Child Node $S$ (Conditional Table $P(S \mid F)$)**:
+2. **Child Node $S$ (Conditional Table $P(S \mid F) $)**:
    * $P(S = \text{True} \mid F = \text{True}) = 0.90$
    * $P(S = \text{True} \mid F = \text{False}) = 0.05$
 
-3. **Child Node $A$ (Conditional Table $P(A \mid F)$)**:
+3. **Child Node $A$ (Conditional Table $P(A \mid F) $)**:
    * $P(A = \text{True} \mid F = \text{True}) = 0.95$
    * $P(A = \text{True} \mid F = \text{False}) = 0.02$
 
 #### Step-by-Step Factorization Derivation
-We prove how the full joint distribution $P(F, S, A)$ factorizes under this graph topology using the standard LaTeX alignment format:
+We prove how the full joint distribution $P(F, S, A)$ factorizes under this graph topology:
 
 $$\begin{alignat*}{4}
 && P(F, S, A) &= P(F) \cdot P(S \mid F) \cdot P(A \mid F, S) && \text{Apply General Chain Rule of Probability} \\
