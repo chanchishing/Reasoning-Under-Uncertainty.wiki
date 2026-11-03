@@ -556,3 +556,75 @@ Comparing the two posteriors:
 * $P(P = \text{High} \mid C = \text{True}, S = \text{True}) = 15.625\\%$
 
 When cancer is observed ($C = \text{True}$), learning that the patient is a smoker ($S = \text{True}$) **explains away** the cancer diagnosis. Because smoking is a strong independent cause of cancer, discovering that the patient smokes significantly reduces the likelihood that high pollution was the primary underlying cause (dropping the posterior from $24.936\\%$ down to $15.625\\%$).
+
+# 4. Mathematical Reference & Teaser for Approximate Inference
+
+## 4.1 Summary Matrix of Exact Bayes Net Inference Formulas (5-Node Reference Model)
+
+To serve as a quick-reference guide for problem-solving, this section summarizes the exact mathematical formulas for the abstract 5-node reference Bayesian Network ($A, B \to C \to D, E$), matching the concrete medical diagnostic domain ($P, S \to C \to X, B$).
+
+```mermaid
+graph TD
+    A[Node A: Root Cause 1] --> C[Node C: Intermediate Cause]
+    B[Node B: Root Cause 2] --> C
+    C --> D[Node D: Leaf Symptom 1]
+    C --> E[Node E: Leaf Symptom 2]
+```
+
+### 4.1.1 Summary Matrix of Exact Inference Equations
+
+| Inference Task | Target Query | Exact Mathematical Expression | Computational Notes |
+| :--- | :--- | :--- | :--- |
+| **Full Joint Distribution** | $P(A, B, C, D, E)$ | $P(A) P(B) P(C \mid A, B) P(D \mid C) P(E \mid C)$ | Direct factorization via Local Markov Property. |
+| **Middle Node Marginal** | $P(C)$ | $\sum\limits_{a \in \{a, \neg a\}} \sum\limits_{b \in \{b, \neg b\}} P(C \mid a, b) P(a) P(b)$ | Sums out root causes $A$ and $B$ over prior distributions. |
+| **Leaf Node Marginal** | $P(D)$ | $P(D \mid C) P(C) + P(D \mid \neg C) P(\neg C)$ | Marginally sums over intermediate cause state $C$. |
+| **Diagnostic Posterior** | $P(C \mid D)$ | $\dfrac{P(D \mid C) P(C)}{P(D)}$ | Bottom-up inference via Bayes' Rule given leaf evidence $D$. |
+| **Predictive Posterior** | $P(C \mid B)$ | $\sum\limits_{a \in \{a, \neg a\}} P(a) P(C \mid a, B)$ | Top-down inference summing out unobserved root parent $A$. |
+| **Root Diagnostic Posterior** | $P(A \mid D)$ | $\dfrac{P(A) \sum\limits_{b} \sum\limits_{c} P(b) P(c \mid A, b) P(D \mid c)}{\sum\limits_{a} \sum\limits_{b} \sum\limits_{c} P(a) P(b) P(c \mid a, b) P(D \mid c)}$ | Bottom-up marginalization of root cause given leaf evidence $D$. |
+| **Intercausal Posterior** | $P(A \mid C, B)$ | $\dfrac{P(A) P(C \mid A, B)}{P(C \mid B)}$ | Demonstrates explaining away when both effect $C$ and competing cause $B$ are observed. |
+
+## 4.2 Teaser for Module 2b: Approximate Inference Paradigms (Rejection & Gibbs Sampling Formulations)
+
+While exact probabilistic inference using variable elimination or join tree algorithms is highly efficient for small DAGs, exact inference in arbitrarily structured Bayesian Networks is **$NP$-hard**. As the number of variables $n$ and network connectivity grow, calculating exact joint sums becomes computationally intractable.
+
+To address this scalability challenge, **Module 2b** introduces **Approximate Inference Algorithms** based on stochastic simulation and sampling.
+
+### 4.2.1 Rejection Sampling
+
+**Rejection Sampling** is a Monte Carlo algorithm that generates full state samples from the network's prior distribution and rejects those that do not match the observed evidence.
+
+#### Algorithmic Mechanism:
+1. Sample each variable in topological order according to its local CPT:
+   * Sample $a \sim P(A)$, $b \sim P(B)$
+   * Sample $c \sim P(C \mid a, b)$
+   * Sample $d \sim P(D \mid c)$, $e \sim P(E \mid c)$
+2. If the generated sample matches the observed evidence $\mathbf{e}$ (e.g., $E = \text{True}$), accept the sample; otherwise, **reject** and discard it.
+3. Estimate the posterior probability $\hat{P}(X \mid \mathbf{e})$ as the ratio of accepted samples matching query state $X$:
+
+$$\hat{P}(X \mid \mathbf{e}) = \dfrac{N_{\text{matching}}(X, \mathbf{e})}{N_{\text{matching}}(\mathbf{e})}$$
+
+#### Limitation:
+When the observed evidence $\mathbf{e}$ is rare (e.g., $P(\mathbf{e}) \ll 0.01$), the vast majority of generated samples are rejected, causing extreme variance and low computational efficiency.
+
+### 4.2.2 Gibbs Sampling (Markov Chain Monte Carlo - MCMC)
+
+To avoid discarding samples, **Gibbs Sampling** fixes the evidence variables $\mathbf{E} = \mathbf{e}$ and iteratively re-samples non-evidence variables one at a time conditional on their local neighborhood.
+
+#### The Role of the Markov Blanket:
+As distinguished in Section 1.3.1, while the *Local Markov Property* conditions a node on its parents for factorization, Gibbs Sampling relies on the **Markov Blanket**:
+
+$$\text{MB}(X_i) = \text{Parents}(X_i) \cup \text{Children}(X_i) \cup \text{Co-Parents}(X_i)$$
+
+A node $X_i$ is conditionally independent of all other variables in the network given its Markov Blanket $\text{MB}(X_i)$.
+
+#### Local Conditional Sampling Probability:
+The conditional sampling distribution for node $X_i$ given all other current state assignments reduces strictly to its Markov Blanket terms:
+
+$$\begin{alignat*}{4}
+&& P(X_i \mid \mathbf{X} \setminus \{X_i\}) &= P(X_i \mid \text{MB}(X_i)) && \text{Markov Blanket Independence Property} \\
+&& &= \alpha \cdot P(X_i \mid \text{Parents}(X_i)) \prod\limits_{Y_j \in \text{Children}(X_i)} P(Y_j \mid \text{Parents}(Y_j)) && \text{Local CPT Product Factorization} \\
+\end{alignat*}$$
+
+where $\alpha = \dfrac{1}{\sum\limits_{x_i} P(x_i \mid \text{MB}(x_i))}$ is the normalization constant.
+
+By sweeping through all unobserved variables and updating them according to this local transition probability, Gibbs Sampling constructs a Markov Chain whose stationary distribution converges to the true joint posterior distribution $P(\mathbf{X} \mid \mathbf{e})$.
