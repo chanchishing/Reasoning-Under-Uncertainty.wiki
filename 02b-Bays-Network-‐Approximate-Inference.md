@@ -375,7 +375,7 @@ graph TD
 
 
 #### Intermediate Node CPT: Cancer ($C$)
-Given Parents: $\text{Parents}(C) = \{P, S\}$
+Given Parents: $\text{Parents}(C) = \\{P, S\\}$
 
 | Pollution ($P$) | Smoker ($S$) | $P(C = \text{True} \mid P, S)$ | $P(C = \text{False} \mid P, S)$ |
 | :--- | :--- | :--- | :--- |
@@ -388,7 +388,7 @@ Given Parents: $\text{Parents}(C) = \{P, S\}$
 #### Symptom / Diagnostic Leaf Node CPTs
 
 #### X-ray ($X$) CPT (Sensitivity & False Positive Rate)
-Given Parent: $\text{Parents}(X) = \{C\}$
+Given Parent: $\text{Parents}(X) = \\{C\\}$
 
 | Cancer ($C$) | $P(X = \text{True} \mid C)$ | $P(X = \text{False} \mid C)$ |
 | :--- | :--- | :--- |
@@ -396,7 +396,7 @@ Given Parent: $\text{Parents}(X) = \{C\}$
 | **False** | $0.20$ | $0.80$ |
 
 #### Bronchitis / Dyspnea ($B$) CPT (Sensitivity & False Positive Rate)
-Given Parent: $\text{Parents}(B) = \{C\}$
+Given Parent: $\text{Parents}(B) = \\{C\\}$
 
 | Cancer ($C$) | $P(B = \text{True} \mid C)$ | $P(B = \text{False} \mid C)$ |
 | :--- | :--- | :--- |
@@ -405,22 +405,22 @@ Given Parent: $\text{Parents}(B) = \{C\}$
 
 
 
-Consider the 5-node medical diagnostic network containing variables $\{P, S, C, X, B\}$ (Pollution, Smoker, Cancer, X-ray, Dyspnea/Bronchitis). Suppose we observe positive evidence for both diagnostic tests:
+Consider the 5-node medical diagnostic network containing variables $\\{P, S, C, X, B\\}$ (Pollution, Smoker, Cancer, X-ray, Dyspnea/Bronchitis). Suppose we observe positive evidence for both diagnostic tests:
 
-$$\overrightarrow{e} = \{X = \text{True}, B = \text{True}\}$$
+$$\overrightarrow{e} = \\{X = \text{True}, B = \text{True}\\}$$
 
 Our target objective is to compute the posterior distribution $P(C \mid X = \text{True}, B = \text{True})$. The non-evidence variables that must be resampled iteratively are:
 
-$$\mathbf{Y} = \{P, S, C\}$$
+$$\mathbf{Y} = \\{P, S, C\\}$$
 
 To resample intermediate node $C$ (Cancer), we identify its Markov Blanket:
-* $\text{Parents}(C) = \{P, S\}$
-* $\text{Children}(C) = \{X, B\}$
+* $\text{Parents}(C) = \\{P, S\\}$
+* $\text{Children}(C) = \\{X, B\\}$
 * $\text{Co-Parents}(C) = \emptyset$ (since $X$ and $B$ have no other parents)
 
-Thus, $\text{MB}(C) = \{P, S, X, B\}$.
+Thus, $\text{MB}(C) = \\{P, S, X, B\\}$.
 
-To derive the local conditional distribution $P(C \mid \text{MB}(C))$, we evaluate the joint probability of all variables in the network conditioned on the current values of $\{P, S\}$ and fixed evidence $\{X=\text{True}, B=\text{True}\}$.
+To derive the local conditional distribution $P(C \mid \text{MB}(C))$, we evaluate the joint probability of all variables in the network conditioned on the current values of $\\{P, S\\}$ and fixed evidence $\\{X=\text{True}, B=\text{True}\\}$.
 
 By the definition of conditional probability:
 
