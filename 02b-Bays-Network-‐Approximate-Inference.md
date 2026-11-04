@@ -404,7 +404,8 @@ Given Parent: $\text{Parents}(B) = \{C\}$
 | **False** | $0.30$ | $0.70$ |
 
 
-Consider the above 5-node medical diagnostic network containing variables $\{P, S, C, X, B\}$ (Pollution, Smoker, Cancer, X-ray, Dyspnea). Suppose we observe positive evidence for both diagnostic tests:
+
+Consider the 5-node medical diagnostic network containing variables $\{P, S, C, X, B\}$ (Pollution, Smoker, Cancer, X-ray, Dyspnea/Bronchitis). Suppose we observe positive evidence for both diagnostic tests:
 
 $$\overrightarrow{e} = \{X = \text{True}, B = \text{True}\}$$
 
@@ -417,9 +418,38 @@ To resample intermediate node $C$ (Cancer), we identify its Markov Blanket:
 * $\text{Children}(C) = \{X, B\}$
 * $\text{Co-Parents}(C) = \emptyset$ (since $X$ and $B$ have no other parents)
 
-Thus, $\text{MB}(C) = \{P, S, X, B\}$. By Bayes Net factorization, the local conditional distribution for $C$ given its Markov Blanket is proportional to the product of its local CPT and the local CPTs of its children:
+Thus, $\text{MB}(C) = \{P, S, X, B\}$.
 
-$$P(C \mid \text{MB}(C)) \propto P(C \mid P, S) \cdot P(X = \text{True} \mid C) \cdot P(B = \text{True} \mid C)$$
+To derive the local conditional distribution $P(C \mid \text{MB}(C))$, we evaluate the joint probability of all variables in the network conditioned on the current values of $\{P, S\}$ and fixed evidence $\{X=\text{True}, B=\text{True}\}$.
+
+By the definition of conditional probability:
+
+$$P(C \mid P, S, X=\text{True}, B=\text{True}) = \dfrac{P(C, P, S, X=\text{True}, B=\text{True})}{P(P, S, X=\text{True}, B=\text{True})}$$
+
+Because the denominator $P(P, S, X=\text{True}, B=\text{True})$ does not depend on the target variable $C$, it acts as a constant normalization factor $\alpha^{-1}$ with respect to $C$. Therefore, the conditional distribution is directly proportional to the full joint probability distribution:
+
+$$P(C \mid \text{MB}(C)) \propto P(C, P, S, X=\text{True}, B=\text{True})$$
+
+Using the fundamental Bayes Net Factorization Theorem, the joint probability over all 5 variables expands into the product of each variable given its topological parents:
+
+$$P(P, S, C, X, B) = P(P) \cdot P(S) \cdot P(C \mid P, S) \cdot P(X \mid C) \cdot P(B \mid C)$$
+
+Evaluating this joint distribution at fixed evidence values $X = \text{True}$ and $B = \text{True}$, the multi-step algebraic derivation proceeds as follows:
+
+$$\begin{alignat*}{4}
+&& P(C \mid \text{MB}(C)) &= P(C \mid P, S, X=\text{True}, B=\text{True}) && \text{Definition of local conditioning on } \text{MB}(C) \\
+&& &= \dfrac{P(C, P, S, X=\text{True}, B=\text{True})}{P(P, S, X=\text{True}, B=\text{True})} && \text{Definition of conditional probability} \\
+&& &\propto P(C, P, S, X=\text{True}, B=\text{True}) && \text{Denominator } P(P, S, e) \text{ is constant w.r.t. } C \\
+&& &= P(P) \cdot P(S) \cdot P(C \mid P, S) \cdot P(X=\text{True} \mid C) \cdot P(B=\text{True} \mid C) && \text{Apply Bayes Net Joint Factorization} \\
+&& &\propto P(C \mid P, S) \cdot P(X = \text{True} \mid C) \cdot P(B = \text{True} \mid C) && \text{Absorb } P(P) \cdot P(S) \text{ into proportionality constant}
+\end{alignat*}$$
+
+In this final expression:
+* $P(C \mid P, S)$ represents the conditional probability of $C$ given its **Parents** $\{P, S\}$.
+* $P(X = \text{True} \mid C)$ represents the CPT of **Child 1** ($X$) given $C$.
+* $P(B = \text{True} \mid C)$ represents the CPT of **Child 2** ($B$) given $C$.
+
+Because $P(P)$ and $P(S)$ do not involve $C$, they remain constant whether $C = \text{True}$ or $C = \text{False}$ and cancel out during normalization. This proves that local conditional probability depends exclusively on the nodes in $\text{MB}(C)$.
 
 ### 3.2.2 Normalization Weight Calculations ($w_{\text{true}}, w_{	ext{false}}$) & Proportionality
 Because $C$ is a Boolean random variable ($C \in \{\text{True}, \text{False}\}$), we evaluate unnormalized weights $w_{\text{true}}$ and $w_{\text{false}}$ for each candidate assignment of $C$, holding current values of $\{P, S\}$ and fixed evidence $\{X=\text{True}, B=\text{True}\}$ fixed.
