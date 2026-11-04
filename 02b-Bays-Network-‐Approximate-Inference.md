@@ -445,14 +445,14 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 In this final expression:
-* $P(C \mid P, S)$ represents the conditional probability of $C$ given its **Parents** $\{P, S\}$.
+* $P(C \mid P, S)$ represents the conditional probability of $C$ given its **Parents** $\\{P, S\\}$.
 * $P(X = \text{True} \mid C)$ represents the CPT of **Child 1** ($X$) given $C$.
 * $P(B = \text{True} \mid C)$ represents the CPT of **Child 2** ($B$) given $C$.
 
 Because $P(P)$ and $P(S)$ do not involve $C$, they remain constant whether $C = \text{True}$ or $C = \text{False}$ and cancel out during normalization. This proves that local conditional probability depends exclusively on the nodes in $\text{MB}(C)$.
 
-### 3.2.2 Normalization Weight Calculations ($w_{\text{true}}, w_{	ext{false}}$) & Proportionality
-Because $C$ is a Boolean random variable ($C \in \{\text{True}, \text{False}\}$), we evaluate unnormalized weights $w_{\text{true}}$ and $w_{\text{false}}$ for each candidate assignment of $C$, holding current values of $\{P, S\}$ and fixed evidence $\{X=\text{True}, B=\text{True}\}$ fixed.
+### 3.2.2 Normalization Weight Calculations ($w_{\text{true}}, w_{\text{false}}$) & Proportionality
+Because $C$ is a Boolean random variable ($C \in \\{\text{True}, \text{False}\\}$), we evaluate unnormalized weights $w_{\text{true}}$ and $w_{\text{false}}$ for each candidate assignment of $C$, holding current values of $\\{P, S\\}$ and fixed evidence $\\{X=\text{True}, B=\text{True}\\}$ fixed.
 
 1. **Unnormalized Weight for $C = \text{True}$**:
 $$w_{\text{true}} = P(C = \text{True} \mid P, S) \cdot P(X = \text{True} \mid C = \text{True}) \cdot P(B = \text{True} \mid C = \text{True})$$
@@ -470,16 +470,16 @@ $$\begin{alignat*}{4}
 ### 3.2.3 Markov Blanket Simplification for Ancestral Variables ($P, S$)
 When resampling root cause variables such as Pollution ($P$), we identify $\text{MB}(P)$:
 * $\text{Parents}(P) = \emptyset$
-* $\text{Children}(P) = \{C\}$
-* $\text{Co-Parents of } P \text{ through } C = \{S\}$
+* $\text{Children}(P) = \\{C\\}$
+* $\text{Co-Parents of } P \text{ through } C = \\{S\\}$
 
-Thus, $\text{MB}(P) = \{C, S\}$. Leaf evidence nodes $X$ and $B$ are outside the Markov Blanket of $P$ because $C$ screens off downstream leaf nodes.
+Thus, $\text{MB}(P) = \\{C, S\\}$. Leaf evidence nodes $X$ and $B$ are outside the Markov Blanket of $P$ because $C$ screens off downstream leaf nodes.
 
 Consequently, the local conditional distribution for $P$ simplifies to:
 
 $$P(P \mid \text{MB}(P)) \propto P(P) \cdot P(C \mid P, S)$$
 
-Similarly, for Smoker ($S$), $\text{MB}(S) = \{C, P\}$, yielding:
+Similarly, for Smoker ($S$), $\text{MB}(S) = \\{C, P\\}$, yielding:
 
 $$P(S \mid \text{MB}(S)) \propto P(S) \cdot P(C \mid P, S)$$
 
