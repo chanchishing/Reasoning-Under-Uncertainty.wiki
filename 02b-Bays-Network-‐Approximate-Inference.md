@@ -468,18 +468,51 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 ### 3.2.3 Markov Blanket Simplification for Ancestral Variables ($P, S$)
-When resampling root cause variables such as Pollution ($P$), we identify $\text{MB}(P)$:
-* $\text{Parents}(P) = \emptyset$
+When resampling root cause variables such as Pollution ($P$), we identify its Markov Blanket $\text{MB}(P)$:
+* $\text{Parents}(P) = \emptyset$ (Root node)
 * $\text{Children}(P) = \\{C\\}$
 * $\text{Co-Parents of } P \text{ through } C = \\{S\\}$
 
-Thus, $\text{MB}(P) = \\{C, S\\}$. Leaf evidence nodes $X$ and $B$ are outside the Markov Blanket of $P$ because $C$ screens off downstream leaf nodes.
+Thus, $\text{MB}(P) = \\{C, S\\}$. Leaf evidence nodes $X$ and $B$ are outside the Markov Blanket of $P$ because intermediate node $C$ screens off downstream leaf nodes.
+
+#### Step-by-Step Mathematical Derivation for $P(P \mid \text{MB}(P))$
+
+To resample Pollution $P \in \\{\text{Low}, \text{High}\\}$, we evaluate the local conditional probability given all other variables in the network:
+
+1. **Step A: Equality ($=$) via the Markov Blanket Property**  
+- Under the Local Markov Property of Bayesian Networks, variable $P$ is conditionally independent of all nodes outside $\text{MB}(P)$ (namely diagnostic leaf evidence $X$ and $B$) given its Markov Blanket:
+
+$$P \perp \{X, B\} \mid \text{MB}(P)$$
+
+- Because $X$ and $B$ are conditionally independent of $P$ given $\\{C, S\\}$, adding $X = \text{True}$ and $B = \text{True}$ to the conditioning set does not alter the probability distribution. This establishes a strict equality ($=$):
+
+$$P(P \mid \text{MB}(P)) = P(P \mid S, C) = P(P \mid S, C, X = \text{True}, B = \text{True})$$
+
+2. **Step B: Proportionality ($\propto$) via the Joint Distribution**  
+- Evaluating conditional probability using its fundamental definition:
+
+$$P(P \mid S, C, X = \text{True}, B = \text{True}) = \dfrac{P(P, S, C, X = \text{True}, B = \text{True})}{P(S, C, X = \text{True}, B = \text{True})}$$
+
+- When evaluating this ratio across possible state assignments $P \in \\{\text{Low}, \text{High}\\}$, the denominator $P(S, C, X = \text{True}, B = \text{True})$ contains no $P$ terms and acts as a constant normalizing factor $\alpha^{-1}$. Dropping the denominator converts equality into proportionality ($\propto$):
+
+$$P(P \mid S, C, X = \text{True}, B = \text{True}) \propto P(P, S, C, X = \text{True}, B = \text{True})$$
+
+3. **Step C: Joint Factorization & Algebraic Simplification**  
+Applying Bayes Net Factorization to expand the full joint probability product:
+
+$$\begin{alignat*}{4}
+&& P(P \mid \text{MB}(P)) &= P(P \mid S, C, X=\text{True}, B=\text{True}) && \text{Equality by Markov Blanket screening off } \\{X, B\\} \\
+&& &\propto P(P, S, C, X=\text{True}, B=\text{True}) && \text{Drop constant denominator } P(S, C, e) \text{ w.r.t. } P \\
+&& &= P(P) \cdot P(S) \cdot P(C \mid P, S) \cdot P(X=\text{True} \mid C) \cdot P(B=\text{True} \mid C) && \text{Apply Bayes Net Joint Factorization} \\
+&& &= \Big[ P(P) \cdot P(C \mid P, S) \Big] \cdot \underbrace{\Big[ P(S) \cdot P(X=\text{True} \mid C) \cdot P(B=\text{True} \mid C) \Big]}_{\text{Constant multiplier with respect to } P} && \text{Group factors by variable dependence} \\
+&& &\propto P(P) \cdot P(C \mid P, S) && \text{Absorb constant factors into proportionality constant}
+\end{alignat*}$$
 
 Consequently, the local conditional distribution for $P$ simplifies to:
 
 $$P(P \mid \text{MB}(P)) \propto P(P) \cdot P(C \mid P, S)$$
 
-Similarly, for Smoker ($S$), $\text{MB}(S) = \\{C, P\\}$, yielding:
+Similarly, for Smoker ($S$), $\text{MB}(S) = \\{C, P\\}$, yielding the symmetrical derivation:
 
 $$P(S \mid \text{MB}(S)) \propto P(S) \cdot P(C \mid P, S)$$
 
