@@ -286,3 +286,250 @@ If we generate $N = 10,000$ prior samples:
 As the number of observed evidence variables $|\overrightarrow{E}|$ increases, the joint prior probability of observing the specific evidence combination drops exponentially ($P(\overrightarrow{e}) \to 0$).
 
 For large or high-dimensional Bayesian Networks, Rejection Sampling becomes computationally intractable because the vast majority of CPU cycles are wasted generating samples that are immediately discarded. This critical failure motivates the transition to **Markov Chain Monte Carlo (MCMC)** algorithms such as **Gibbs Sampling**, which fix evidence variables permanently and sample exclusively from non-evidence variables.
+
+# 3. Markov Chain Monte Carlo (MCMC) & Gibbs Sampling
+
+## 3.1 Fundamental Concepts of Gibbs Sampling
+
+### 3.1.1 Local Sampling & Fixed Evidence Principle
+Gibbs sampling is an iterative Markov Chain Monte Carlo (MCMC) algorithm designed for approximate inference in Bayesian Networks when conditional evidence $\overrightarrow{e}$ is observed. Unlike direct rejection sampling—which generates independent full-joint instances from top to bottom and discards any sample where non-evidence variables fail to match $\overrightarrow{e}$—Gibbs sampling operates by keeping all observed evidence variables permanently fixed to their witnessed values.
+
+The core principle of Gibbs sampling is **local resampling**: instead of sampling all network variables simultaneously, the algorithm updates non-evidence variables sequentially, **one variable at a time**, while keeping all other variables (both fixed evidence and current states of remaining non-evidence nodes) constant.
+
+```mermaid
+graph TD
+    SubGraph1[Full Joint Space] --> FixedEv[Fix Observed Evidence e]
+    FixedEv --> InitState[Initialize Non-Evidence Variables Randomly]
+    InitState --> LoopStart[Select Non-Evidence Variable X_i]
+    LoopStart --> LocalDist[Compute Local Conditional P X_i #124; MB X_i ]
+    LocalDist --> SampleState[Sample New State for X_i]
+    SampleState --> NextVar[Advance to Next Non-Evidence Variable]
+    NextVar --> LoopStart
+```
+
+Because evidence is never allowed to change, **zero samples are discarded due to evidence mismatch**. Every generated state after initialization constitutes a valid state consistent with $\overrightarrow{e}$, resolving the severe sample wastage associated with rare evidence queries.
+
+### 3.1.2 The Markov Blanket ($\text{MB}(X_i) $) & Local Conditional Distributions
+A primary computational bottleneck in large Bayesian Networks is evaluating full joint conditioning. Gibbs sampling simplifies local updates by leveraging the **Markov Blanket** property of Bayesian Networks.
+
+The Markov Blanket of a target variable $X_i$, denoted $\text{MB}(X_i)$, is defined as the minimal set of surrounding nodes that completely isolates $X_i$ from the rest of the network. Formally, $\text{MB}(X_i)$ consists of:
+1. **Parents**: $\text{Parents}(X_i)$
+2. **Children**: $\text{Children}(X_i)$
+3. **Co-Parents**: Parents of $\text{Children}(X_i)$ (excluding $X_i$ itself)
+
+```mermaid
+graph TD
+    P1[Parent 1] --> Xi[Target Variable X_i]
+    P2[Parent 2] --> Xi
+    Xi --> C1[Child 1]
+    Xi --> C2[Child 2]
+    CP1[Co-Parent 1] --> C1
+    CP2[Co-Parent 2] --> C2
+```
+
+Under the Local Markov Property, a variable $X_i$ is conditionally independent of all other nodes in the network given its Markov Blanket:
+
+$$X_i \perp \left( \{X_1, X_2, \dots, X_n\} \setminus \{X_i \cup \text{MB}(X_i)\} \right) \mid \text{MB}(X_i)$$
+
+Consequently, when resampling $X_i$, the conditional distribution over all remaining variables in the network reduces strictly to conditioning on $\text{MB}(X_i)$:
+
+$$P(X_i \mid X_1, \dots, X_{i-1}, X_{i+1}, \dots, X_n) = P(X_i \mid \text{MB}(X_i))$$
+
+This locality property makes local conditional probability updates scalable, requiring only immediate topological neighbors rather than full joint network evaluations.
+
+## 3.2 Mathematical Formulation & Conditional Distribution Derivation
+
+### 3.2.1 Target Query Parameterization with Observed Evidence ($X=\text{True}, B=\text{True}$)
+Consider the 5-node medical diagnostic network containing variables $\{P, S, C, X, B\}$ (Pollution, Smoker, Cancer, X-ray, Dyspnea). Suppose we observe positive evidence for both diagnostic tests:
+
+$$\overrightarrow{e} = \{X = \text{True}, B = \text{True}\}$$
+
+Our target objective is to compute the posterior distribution $P(C \mid X = \text{True}, B = \text{True})$. The non-evidence variables that must be resampled iteratively are:
+
+$$\mathbf{Y} = \{P, S, C\}$$
+
+To resample intermediate node $C$ (Cancer), we identify its Markov Blanket:
+* $\text{Parents}(C) = \{P, S\}$
+* $\text{Children}(C) = \{X, B\}$
+* $\text{Co-Parents}(C) = \emptyset$ (since $X$ and $B$ have no other parents)
+
+Thus, $\text{MB}(C) = \{P, S, X, B\}$. By Bayes Net factorization, the local conditional distribution for $C$ given its Markov Blanket is proportional to the product of its local CPT and the local CPTs of its children:
+
+$$P(C \mid \text{MB}(C)) \propto P(C \mid P, S) \cdot P(X = \text{True} \mid C) \cdot P(B = \text{True} \mid C)$$
+
+### 3.2.2 Normalization Weight Calculations ($w_{\text{true}}, w_{	ext{false}}$) & Proportionality
+Because $C$ is a Boolean random variable ($C \in \{\text{True}, \text{False}\}$), we evaluate unnormalized weights $w_{\text{true}}$ and $w_{\text{false}}$ for each candidate assignment of $C$, holding current values of $\{P, S\}$ and fixed evidence $\{X=\text{True}, B=\text{True}\}$ fixed.
+
+1. **Unnormalized Weight for $C = \text{True}$**:
+$$w_{\text{true}} = P(C = \text{True} \mid P, S) \cdot P(X = \text{True} \mid C = \text{True}) \cdot P(B = \text{True} \mid C = \text{True})$$
+
+2. **Unnormalized Weight for $C = \text{False}$**:
+$$w_{\text{false}} = P(C = \text{False} \mid P, S) \cdot P(X = \text{True} \mid C = \text{False}) \cdot P(B = \text{True} \mid C = \text{False})$$
+
+The normalized conditional probability distribution $P(C = \text{True} \mid \text{MB}(C))$ is computed by dividing by the normalization factor $\alpha = w_{\text{true}} + w_{\text{false}}$:
+
+$$\begin{alignat*}{4}
+&& P(C = \text{True} \mid \text{MB}(C)) &= \dfrac{w_{\text{true}}}{w_{\text{true}} + w_{\text{false}}} && \text{Normalize over binary state space} \\
+&& P(C = \text{False} \mid \text{MB}(C)) &= \dfrac{w_{\text{false}}}{w_{\text{true}} + w_{\text{false}}} = 1 - P(C = \text{True} \mid \text{MB}(C)) && \text{Complementary probability} \\
+\end{alignat*}$$
+
+### 3.2.3 Markov Blanket Simplification for Ancestral Variables ($P, S$)
+When resampling root cause variables such as Pollution ($P$), we identify $\text{MB}(P)$:
+* $\text{Parents}(P) = \emptyset$
+* $\text{Children}(P) = \{C\}$
+* $\text{Co-Parents of } P \text{ through } C = \{S\}$
+
+Thus, $\text{MB}(P) = \{C, S\}$. Leaf evidence nodes $X$ and $B$ are outside the Markov Blanket of $P$ because $C$ screens off downstream leaf nodes.
+
+Consequently, the local conditional distribution for $P$ simplifies to:
+
+$$P(P \mid \text{MB}(P)) \propto P(P) \cdot P(C \mid P, S)$$
+
+Similarly, for Smoker ($S$), $\text{MB}(S) = \{C, P\}$, yielding:
+
+$$P(S \mid \text{MB}(S)) \propto P(S) \cdot P(C \mid P, S)$$
+
+Leaf nodes $X$ and $B$ influence root updates strictly through the current state of intermediate node $C$.
+
+## 3.3 Step-by-Step Walkthrough of One Full Gibbs Sweep
+
+### 3.3.1 Initialization & Fixed Evidence Setup
+We initialize the Gibbs sampler with the fixed evidence and arbitrary initial assignments for non-evidence variables:
+
+* **Fixed Evidence**: $X = \text{True}, B = \text{True}$
+* **Initial Random Assignments**:
+  * $P^{(0)} = \text{Low}$
+  * $S^{(0)} = \text{True}$
+  * $C^{(0)} = \text{False}$
+
+Initial State Vector: $\mathbf{S}^{(0)} = (P=\text{Low}, S=\text{True}, C=\text{False}, X=\text{True}, B=\text{True})$.
+
+### 3.3.2 Step 1: Resampling Intermediate Node (Cancer)
+We update $C$ given current state $P = \text{Low}, S = \text{True}$ and evidence $X = \text{True}, B = \text{True}$.
+
+Using CPT parameters:
+* $P(C = \text{True} \mid P=\text{Low}, S=\text{True}) = 0.03 \implies P(C = \text{False} \mid P=\text{Low}, S=\text{True}) = 0.97$
+* $P(X = \text{True} \mid C = \text{True}) = 0.90, \quad P(X = \text{True} \mid C = \text{False}) = 0.20$
+* $P(B = \text{True} \mid C = \text{True}) = 0.65, \quad P(B = \text{True} \mid C = \text{False}) = 0.30$
+
+Calculate unnormalized weights:
+
+$$\begin{alignat*}{4}
+&& w_{\text{true}} &= P(C=\text{True} \mid \text{Low}, \text{True}) \cdot P(X=\text{True} \mid C=\text{True}) \cdot P(B=\text{True} \mid C=\text{True}) && \\
+&& &= 0.03 \times 0.90 \times 0.65 = 0.01755 && \\
+&& w_{\text{false}} &= P(C=\text{False} \mid \text{Low}, \text{True}) \cdot P(X=\text{True} \mid C=\text{False}) \cdot P(B=\text{True} \mid C=\text{False}) && \\
+&& &= 0.97 \times 0.20 \times 0.30 = 0.05820 && \\
+\end{alignat*}$$
+
+Calculate normalized probability cutoff for $C = \text{True}$:
+
+$$P(C = \text{True} \mid \text{MB}(C)) = \dfrac{0.01755}{0.01755 + 0.05820} = \dfrac{0.01755}{0.07575} \approx 0.23168 \approx 0.23$$
+
+**Stochastic Update**: Draw uniform random number $u_1 \sim U(0, 1)$.
+Suppose $u_1 = 0.22$. Since $u_1 = 0.22 < 0.23$, $C$ is updated to $\text{True}$:
+
+$$C^{(1)} = \text{True}$$
+
+Updated State: $(P=\text{Low}, S=\text{True}, C=\text{True}, X=\text{True}, B=\text{True})$.
+
+### 3.3.3 Step 2: Resampling Root Cause 1 (Pollution)
+We update $P$ using updated state $C = \text{True}$ and current state $S = \text{True}$.
+
+Using CPT parameters:
+* $P(P = \text{Low}) = 0.90, \quad P(P = \text{High}) = 0.10$
+* $P(C = \text{True} \mid P=\text{Low}, S=\text{True}) = 0.03$
+* $P(C = \text{True} \mid P=\text{High}, S=\text{True}) = 0.05$
+
+Calculate unnormalized weights:
+
+$$\begin{alignat*}{4}
+&& w_{\text{low}} &= P(P = \text{Low}) \cdot P(C = \text{True} \mid P=\text{Low}, S=\text{True}) && \\
+&& &= 0.90 \times 0.03 = 0.0270 && \\
+&& w_{\text{high}} &= P(P = \text{High}) \cdot P(C = \text{True} \mid P=\text{High}, S=\text{True}) && \\
+&& &= 0.10 \times 0.05 = 0.0050 && \\
+\end{alignat*}$$
+
+Calculate normalized probability cutoff for $P = \text{Low}$:
+
+$$P(P = \text{Low} \mid \text{MB}(P)) = \dfrac{0.0270}{0.0270 + 0.0050} = \dfrac{0.0270}{0.0320} = 0.84375 \approx 0.84$$
+
+**Stochastic Update**: Draw uniform random number $u_2 \sim U(0, 1)$.
+Suppose $u_2 = 0.90$. Since $u_2 = 0.90 > 0.84$, $P$ is updated to $\text{High}$:
+
+$$P^{(1)} = \text{High}$$
+
+Updated State: $(P=\text{High}, S=\text{True}, C=\text{True}, X=\text{True}, B=\text{True})$.
+
+### 3.3.4 Step 3: Resampling Root Cause 2 (Smoker)
+We update $S$ using updated states $C = \text{True}$ and $P = \text{High}$.
+
+Using CPT parameters:
+* $P(S = \text{True}) = 0.30, \quad P(S = \text{False}) = 0.70$
+* $P(C = \text{True} \mid P=\text{High}, S=\text{True}) = 0.05$
+* $P(C = \text{True} \mid P=\text{High}, S=\text{False}) = 0.02$
+
+Calculate unnormalized weights:
+
+$$\begin{alignat*}{4}
+&& w_{\text{strue}} &= P(S = \text{True}) \cdot P(C = \text{True} \mid P=\text{High}, S=\text{True}) && \\
+&& &= 0.30 \times 0.05 = 0.0150 && \\
+&& w_{\text{sfalse}} &= P(S = \text{False}) \cdot P(C = \text{True} \mid P=\text{High}, S=\text{False}) && \\
+&& &= 0.70 \times 0.02 = 0.0140 && \\
+\end{alignat*}$$
+
+Calculate normalized probability cutoff for $S = \text{True}$:
+
+$$P(S = \text{True} \mid \text{MB}(S)) = \dfrac{0.0150}{0.0150 + 0.0140} = \dfrac{0.0150}{0.0290} \approx 0.51724 \approx 0.517$$
+
+**Stochastic Update**: Draw uniform random number $u_3 \sim U(0, 1)$.
+Suppose $u_3 = 0.60$. Since $u_3 = 0.60 > 0.517$, $S$ is updated to $\text{False}$:
+
+$$S^{(1)} = \text{False}$$
+
+Final State Vector after Sweep 1: $\mathbf{S}^{(1)} = (P=\text{High}, S=\text{False}, C=\text{True}, X=\text{True}, B=\text{True})$.
+
+### 3.3.5 State Transition & Sequential Sweep Mechanics
+Sweep 2 picks up directly from state $\mathbf{S}^{(1)}$. The sampler never resets to arbitrary initial states between iterations.
+
+```mermaid
+graph TD
+    S0["Initial State S(0): (P=Low, S=True, C=False)"] --> Step1["Resample C -> C(1)=True"]
+    Step1 --> Step2["Resample P -> P(1)=High"]
+    Step2 --> Step3["Resample S -> S(1)=False"]
+    Step3 --> S1["End of Sweep 1 State S(1): (P=High, S=False, C=True)"]
+    S1 --> Sweep2["Sweep 2 Begins from S(1)"]
+```
+
+By continuously chaining dependent updates, the state sequence $\mathbf{S}^{(0)}, \mathbf{S}^{(1)}, \mathbf{S}^{(2)}, \dots, \mathbf{S}^{(N)}$ forms a ergodic Markov Chain whose stationary distribution converges precisely to the target posterior distribution $P(\mathbf{Y} \mid \overrightarrow{e})$.
+
+## 3.4 Algorithmic Characteristics, Convergence, and Performance Trade-offs
+
+### 3.4.1 The Burn-in Period & Sample Retention
+Because the sampler starts from an arbitrary initial state $\mathbf{S}^{(0)}$, initial iterations may reside in low-probability regions of the target distribution.
+
+```mermaid
+graph TD
+    Iter0[Iterations 1 to K: Burn-in Phase] --> Discard[Discard Initial Samples]
+    Discard --> Stationary[Reach Stationary Distribution]
+    Stationary --> Collect[Iterations K+1 to N: Retain Samples for Inference]
+```
+
+To eliminate initialization bias:
+1. **Burn-in Phase**: The first $K$ sweeps (e.g., $K = 1000$) are discarded.
+2. **Stationary Retention Phase**: Samples from iteration $K+1$ to $N$ are retained.
+
+Once past burn-in, **100% of generated samples are retained**, and posterior queries are estimated by direct relative frequency over retained samples:
+
+$$\hat{P}(X_i = x \mid \overrightarrow{e}) = \dfrac{1}{N - K} \sum\limits_{t = K + 1}^{N} \mathbb{I}\left(X_i^{(t)} = x\right)$$
+
+where $\mathbb{I}(\cdot)$ is the indicator function.
+
+### 3.4.2 Comparative Advantages over Rejection Sampling
+1. **100% Retention Efficiency**: Rejection sampling discards up to $99\%$ of samples when evidence is rare ($P(\overrightarrow{e}) \ll 0.01$). Gibbs sampling fixes evidence, yielding zero sample rejection post-burn-in.
+2. **Scalability in Sparse Networks**: Updating $X_i$ depends strictly on local nodes in $\text{MB}(X_i)$, enabling linear per-sweep computational complexity $O(|\mathbf{Y}| \cdot k)$ where $k$ is max local CPT size.
+
+### 3.4.3 Limitations: Highly Correlated Variables, High-Probability Traps, and Sampling Complexity
+1. **High Variable Correlation**: When two non-evidence variables $X_i$ and $X_j$ are strongly correlated, updating one variable at a time causes extremely slow movement through state space (slow mixing rate).
+2. **High-Probability Traps**: If local conditional distributions contain near-zero probabilities, the Markov chain can become trapped in localized probability modes, taking many iterations to transition across low-probability energy barriers.
+3. **Local Conditional Tractability**: Gibbs sampling requires that local conditional distributions $P(X_i \mid \text{MB}(X_i))$ can be easily computed and sampled. If local CPTs are complex or continuous distributions without simple conjugate priors, sampling $X_i$ efficiently becomes non-trivial.
+
