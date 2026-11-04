@@ -51,7 +51,7 @@ $$X^{(i)} = \begin{cases} \text{Heads}, & \text{if } 1 \le r \le 50 \quad (u \le
 ### 1.2.2 Numerical Demonstration ($N = 5$ Samples)
 Suppose we draw $N = 5$ pseudo-random integers from $[1, 100]$:
 
-$$\{62, 23, 54, 21, 89\}$$
+$$\\{62, 23, 54, 21, 89\\}$$
 
 Evaluating each generated number against our decision boundary yields the following sequence of sample outcomes:
 
@@ -61,7 +61,7 @@ Evaluating each generated number against our decision boundary yields the follow
 4. $r_4 = 21 \le 50 \implies \text{Heads}$
 5. $r_5 = 89 > 50 \implies \text{Tails}$
 
-The resulting sample set is $\{\text{Tails}, \text{Heads}, \text{Tails}, \text{Heads}, \text{Tails}\}$.
+The resulting sample set is $\\{\text{Tails}, \text{Heads}, \text{Tails}, \text{Heads}, \text{Tails}\\}$.
 
 ### 1.2.3 Empirical Probability Estimation & Convergence
 From our $N = 5$ generated samples, we calculate the empirical probabilities $\hat{P}(X)$:
@@ -88,7 +88,7 @@ As $N \to \infty$, the sample proportion $\hat{P}(X = \text{Heads}) \to 0.50$. I
 
 **Prior Sampling** (also known as **Forward Sampling**) is the simplest stochastic simulation algorithm for Bayesian Networks. The fundamental objective of prior sampling is to generate full joint samples $(x_1, x_2, \dots, x_n)$ drawn from the network's joint probability distribution $P(X_1, X_2, \dots, X_n)$ without requiring any exact inference calculations.
 
-The algorithm relies on the **Topological Sampling Order** of the Directed Acyclic Graph (DAG). In a Bayesian Network, a topological ordering is a sequential ordering of random variables $X_1, X_2, \dots, X_n$ such that for every directed arc $X_i \to X_j$, the parent node $X_i$ appears before the child node $X_j$ in the sequence ($\text{Parents}(X_j) \subseteq \{X_1, \dots, X_{j-1}\}$).
+The algorithm relies on the **Topological Sampling Order** of the Directed Acyclic Graph (DAG). In a Bayesian Network, a topological ordering is a sequential ordering of random variables $X_1, X_2, \dots, X_n$ such that for every directed arc $X_i \to X_j$, the parent node $X_i$ appears before the child node $X_j$ in the sequence ($\text{Parents}(X_j) \subseteq \\{X_1, \dots, X_{j-1}\\}$).
 
 ```mermaid
 graph TD
@@ -103,7 +103,7 @@ Under this topological ordering, sampling proceeds strictly top-down from root c
 1. **Root Nodes (Unconditioned Prior Sampling):** For nodes with no parents ($\text{Parents}(X_i) = \emptyset$), sample the state $x_i$ directly from the unconditioned prior probability distribution $P(X_i)$.
 2. **Child Nodes (Conditioned Sampling):** For nodes with parent nodes ($\text{Parents}(X_i) \neq \emptyset$), all parent variables $\text{Parents}(X_i)$ have already been sampled in previous topological steps. Sample the state $x_i$ from the specific conditional probability table entry $P(X_i \mid \text{Parents}(X_i) = \overrightarrow{e}\_{\text{parents}})$, where $\overrightarrow{e}_{\text{parents}}$ represents the values already assigned to the parents.
 
-Mathematically, to sample a discrete binary random variable $X_i \in \{\text{True}, \text{False}\}$ with conditional probability $p = P(X_i = \text{True} \mid \text{Parents}(X_i))$, draw a pseudo-random floating-point number $u \sim \text{Uniform}(0, 1)$:
+Mathematically, to sample a discrete binary random variable $X_i \in \\{\text{True}, \text{False}\\}$ with conditional probability $p = P(X_i = \text{True} \mid \text{Parents}(X_i))$, draw a pseudo-random floating-point number $u \sim \text{Uniform}(0, 1)$:
 
 $$\begin{alignat*}{4}
 && x_i = \begin{cases} \text{True}, & \text{if } u \le p \\
@@ -116,11 +116,11 @@ Repeating this process over all $n$ nodes generates one complete joint sample $\
 ### 2.1.2 Step-by-Step Numerical Walkthrough (5-Node Medical Network Example)
 
 Consider the 5-node medical diagnostic Bayesian Network containing random variables:
-* $P \in \{\text{High}, \text{Low}\}$ (Pollution)
-* $S \in \{\text{True}, \text{False}\}$ (Smoker)
-* $C \in \{\text{True}, \text{False}\}$ (Cancer)
-* $X \in \{\text{True}, \text{False}\}$ (X-ray)
-* $B \in \{\text{True}, \text{False}\}$ (Dyspnea / Shortness of Breath)
+* $P \in \\{\text{High}, \text{Low}\\}$ (Pollution)
+* $S \in \\{\text{True}, \text{False}\\}$ (Smoker)
+* $C \in \\{\text{True}, \text{False}\\}$ (Cancer)
+* $X \in \\{\text{True}, \text{False}\\}$ (X-ray)
+* $B \in \\{\text{True}, \text{False}\\}$ (Dyspnea / Shortness of Breath)
 
 The topological order of sampling is $(P, S, C, X, B)$.
 
@@ -175,7 +175,7 @@ $$\overrightarrow{s}_1 = (P = \text{Low}, S = \text{False}, C = \text{False}, X 
 
 ### 2.1.3 Estimating Unconditioned Marginal Probabilities
 
-Once a large batch of $N$ full joint samples $\mathcal{S} = \{\overrightarrow{s}_1, \overrightarrow{s}_2, \dots, \overrightarrow{s}_N\}$ has been generated via Prior Sampling, any unconditioned marginal probability $P(X_i = x)$ for a target variable $X_i$ can be estimated empirically.
+Once a large batch of $N$ full joint samples $\mathcal{S} = \\{\overrightarrow{s}_1, \overrightarrow{s}_2, \dots, \overrightarrow{s}_N\\}$ has been generated via Prior Sampling, any unconditioned marginal probability $P(X_i = x)$ for a target variable $X_i$ can be estimated empirically.
 
 Let $N(X_i = x)$ denote the total number of generated samples in which variable $X_i$ takes on state $x$. By the Law of Large Numbers, the sample frequency estimator $\hat{P}(X_i = x)$ converges asymptotically to the true probability distribution $P(X_i = x)$ as $N \to \infty$:
 
