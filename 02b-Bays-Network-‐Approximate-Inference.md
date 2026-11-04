@@ -29,7 +29,7 @@ By processing $N$ generated samples, we can estimate probabilities using empiric
 Monte Carlo methods rely on the **Law of Large Numbers**: as the number of independent, identically distributed (i.i.d.) random samples $N$ drawn from a probability distribution increases, the empirical sample mean approaches the true expected value of the distribution.
 
 ### 1.2.1 Coin Flip Simulation Mechanics
-To understand how stochastic simulation models random variables, consider a standard fair coin with state space $X \in \{\text{Heads}, \text{Tails}\}$, where the true underlying probabilities are:
+To understand how stochastic simulation models random variables, consider a standard fair coin with state space $X \in \\{\text{Heads}, \text{Tails}\\}$, where the true underlying probabilities are:
 
 $$P(X = \text{Heads}) = 0.5, \quad P(X = \text{Tails}) = 0.5$$
 
