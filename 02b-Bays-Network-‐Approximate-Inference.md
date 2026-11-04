@@ -280,7 +280,7 @@ Suppose we query a Bayesian Network where the observed evidence $\overrightarrow
 
 If we generate $N = 10,000$ prior samples:
 * **Retained Samples:** $N(\overrightarrow{e}) \approx 10,000 \times 0.01 = 100$ samples.
-* **Discarded Samples:** $10,000 - 100 = 9,900$ samples ($99\%$ wastage rate).
+* **Discarded Samples:** $10,000 - 100 = 9,900$ samples ($99\\%$ wastage rate).
 
 #### Exponential Scaling Bottleneck
 As the number of observed evidence variables $|\overrightarrow{E}|$ increases, the joint prior probability of observing the specific evidence combination drops exponentially ($P(\overrightarrow{e}) \to 0$).
