@@ -329,7 +329,9 @@ graph TD
 
 Under the Local Markov Property, a variable $X_i$ is conditionally independent of all other nodes in the network given its Markov Blanket:
 
-$$X_i \perp \left( \{X_1, X_2, \dots, X_n\} \setminus \{X_i \cup \text{MB}(X_i)\} \right) \mid \text{MB}(X_i)$$
+$$X_i \perp \left( \\{X_1, X_2, \dots, X_n\\} \setminus \\{X_i \cup \text{MB}(X_i)\\} \right) \mid \text{MB}(X_i)$$
+
+(Note: The symbol $\setminus$ denotes the Set Minus operator, $\left( \\{X_1, X_2, \dots, X_n\\} \setminus \\{X_i \cup \text{MB}(X_i)\\} \right)$ representing the set of all network variables excluding $X_i$ and its Markov Blanket $\text{MB}(X_i) $).
 
 Consequently, when resampling $X_i$, the conditional distribution over all remaining variables in the network reduces strictly to conditioning on $\text{MB}(X_i)$:
 
