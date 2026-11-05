@@ -33,7 +33,7 @@ To understand how stochastic simulation models random variables, consider a stan
 
 $$P(X = \text{Heads}) = 0.5, \quad P(X = \text{Tails}) = 0.5$$
 
-We simulate a coin flip computationally by generating a pseudo-random decimal $u$ from a continuous Uniform distribution $U(0, 1)$ or an integer $r$ from a discrete Uniform distribution over $[1, 100]$:
+We simulate a coin flip computationally by generating a pseudo-random decimal $u$ from a continuous Uniform distribution $U[0, 1)$ or an integer $r$ from a discrete Uniform distribution over $[1, 100)$:
 
 ```mermaid
 graph TD
@@ -103,7 +103,7 @@ Under this topological ordering, sampling proceeds strictly top-down from root c
 1. **Root Nodes (Unconditioned Prior Sampling):** For nodes with no parents ($\text{Parents}(X_i) = \emptyset$), sample the state $x_i$ directly from the unconditioned prior probability distribution $P(X_i)$.
 2. **Child Nodes (Conditioned Sampling):** For nodes with parent nodes ($\text{Parents}(X_i) \neq \emptyset$), all parent variables $\text{Parents}(X_i)$ have already been sampled in previous topological steps. Sample the state $x_i$ from the specific conditional probability table entry $P(X_i \mid \text{Parents}(X_i) = \overrightarrow{e}\_{\text{parents}})$, where $\overrightarrow{e}_{\text{parents}}$ represents the values already assigned to the parents.
 
-Mathematically, to sample a discrete binary random variable $X_i \in \\{\text{True}, \text{False}\\}$ with conditional probability $p = P(X_i = \text{True} \mid \text{Parents}(X_i))$, draw a pseudo-random floating-point number $u \sim \text{Uniform}(0, 1)$:
+Mathematically, to sample a discrete binary random variable $X_i \in \\{\text{True}, \text{False}\\}$ with conditional probability $p = P(X_i = \text{True} \mid \text{Parents}(X_i))$, draw a pseudo-random floating-point number $u \sim \text{Uniform}[0, 1)$:
 
 $$\begin{alignat*}{4}
 && x_i = \begin{cases} \text{True}, & \text{if } u \le p \\
@@ -554,7 +554,7 @@ Calculate normalized probability cutoff for $C = \text{True}$:
 
 $$P(C = \text{True} \mid \text{MB}(C)) = \dfrac{0.01755}{0.01755 + 0.05820} = \dfrac{0.01755}{0.07575} \approx 0.23168 \approx 0.23$$
 
-**Stochastic Update**: Draw uniform random number $u_1 \sim U(0, 1)$.
+**Stochastic Update**: Draw uniform random number $u_1 \sim U[0, 1)$.
 Suppose $u_1 = 0.22$. Since $u_1 = 0.22 < 0.23$, $C$ is updated to $\text{True}$:
 
 $$C^{(1)} = \text{True}$$
@@ -582,7 +582,7 @@ Calculate normalized probability cutoff for $P = \text{Low}$:
 
 $$P(P = \text{Low} \mid \text{MB}(P)) = \dfrac{0.0270}{0.0270 + 0.0050} = \dfrac{0.0270}{0.0320} = 0.84375 \approx 0.84$$
 
-**Stochastic Update**: Draw uniform random number $u_2 \sim U(0, 1)$.
+**Stochastic Update**: Draw uniform random number $u_2 \sim U[0, 1)$.
 Suppose $u_2 = 0.90$. Since $u_2 = 0.90 > 0.84$, $P$ is updated to $\text{High}$:
 
 $$P^{(1)} = \text{High}$$
@@ -610,7 +610,7 @@ Calculate normalized probability cutoff for $S = \text{True}$:
 
 $$P(S = \text{True} \mid \text{MB}(S)) = \dfrac{0.0150}{0.0150 + 0.0140} = \dfrac{0.0150}{0.0290} \approx 0.51724 \approx 0.517$$
 
-**Stochastic Update**: Draw uniform random number $u_3 \sim U(0, 1)$.
+**Stochastic Update**: Draw uniform random number $u_3 \sim U[0, 1)$.
 Suppose $u_3 = 0.60$. Since $u_3 = 0.60 > 0.517$, $S$ is updated to $\text{False}$:
 
 $$S^{(1)} = \text{False}$$
