@@ -498,7 +498,7 @@ $$P(P \mid S, C, X = \text{True}, B = \text{True}) = \dfrac{P(P, S, C, X = \text
 $$P(P \mid S, C, X = \text{True}, B = \text{True}) \propto P(P, S, C, X = \text{True}, B = \text{True})$$
 
 3. **Step C: Joint Factorization & Algebraic Simplification**  
-Applying Bayes Net Factorization to expand the full joint probability product:
+- Applying Bayes Net Factorization to expand the full joint probability product:
 
 $$\begin{alignat*}{4}
 && P(P \mid \text{MB}(P)) &= P(P \mid S, C, X=\text{True}, B=\text{True}) && \text{Equality by Markov Blanket screening off } \\{X, B\\} \\
