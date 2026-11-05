@@ -196,7 +196,6 @@ $$\begin{alignat*}{4}
 && &= 0.02 && \text{(2.0\\% estimated risk)}
 \end{alignat*}$$
 
----
 
 ## 2.2 Rejection Sampling for Conditional Queries
 
@@ -662,3 +661,54 @@ where $\mathbb{I}(\cdot)$ is the indicator function.
 2. **High-Probability Traps**: If local conditional distributions contain near-zero probabilities, the Markov chain can become trapped in localized probability modes, taking many iterations to transition across low-probability energy barriers.
 3. **Local Conditional Tractability**: Gibbs sampling requires that local conditional distributions $P(X_i \mid \text{MB}(X_i))$ can be easily computed and sampled. If local CPTs are complex or continuous distributions without simple conjugate priors, sampling $X_i$ efficiently becomes non-trivial.
 
+# 4. Comparative Summary of Bayes Net Sampling Paradigms
+
+## 4.1 Summary Matrix of Sampling Algorithms (Prior, Rejection, Gibbs)
+
+Approximate inference in Bayesian Networks replaces exact joint factor updates—which are NP-hard in complex or densely connected topologies—with stochastic simulation. The three fundamental sampling paradigms introduced in Module 2b (Prior Sampling, Rejection Sampling, and Gibbs Sampling) represent distinct trade-offs between computational simplicity, evidence handling, and sampling efficiency.
+
+The matrix below provides a systematic comparison across all operational parameters:
+
+| Comparison Dimension | Prior Sampling (Forward Sampling) | Rejection Sampling | Gibbs Sampling (MCMC) |
+| :--- | :--- | :--- | :--- |
+| **Primary Objective** | Estimate unconditioned marginal probabilities $\hat{P}(X_i)$ | Estimate posterior distributions $\hat{P}(X \mid \overrightarrow{e})$ for evidence $\overrightarrow{e}$ | Estimate posterior distributions $\hat{P}(X \mid \overrightarrow{e})$ under fixed evidence $\overrightarrow{e}$ |
+| **Sampling Order** | Strict **Topological Order** (Root $\to$ Intermediate $\to$ Leaf) | Strict **Topological Order** (Root $\to$ Intermediate $\to$ Leaf) | **Non-Topological Sweep** (Sequential cyclic scan or random variable selection) |
+| **Evidence Handling ($\overrightarrow{e}$)** | Completely ignored during sample generation | Sampled blindly; samples mismatched with $\overrightarrow{e}$ are **rejected** | Evidence variables $\overrightarrow{e}$ are **permanently fixed**; non-evidence variables are resampled locally |
+| **Sample Efficiency & Wastage** | $100\%$ sample retention (Zero wastage for unconditioned queries) | **High sample wastage** when evidence $\overrightarrow{e}$ is rare ($P(\overrightarrow{e}) \to 0$) | **Zero sample rejection** post-burn-in; $100\%$ retention of stationary Markov chain states |
+| **Local Probability Computation** | Sample $X_i \sim P(X_i \mid \text{Parents}(X_i))$ using CPT | Sample $X_i \sim P(X_i \mid \text{Parents}(X_i))$ using CPT | Sample $X_i \sim P(X_i \mid \text{MB}(X_i)) \propto P(X_i \mid \text{Parents}) \prod_{Y \in \text{Children}} P(Y \mid \text{Parents}(Y))$ |
+| **Random Draw Mechanism** | Uniform pseudo-random float $u \in [0, 1)$ against cumulative CPT | Uniform pseudo-random float $u \in [0, 1)$ against cumulative CPT | Uniform pseudo-random float $u \in [0, 1)$ against normalized local weight ratio $\dfrac{w_{\text{true}}}{w_{\text{true}} + w_{\text{false}}}$ |
+| **Sample Independence** | **Independent and Identically Distributed (i.i.d.)** | **Independent and Identically Distributed (i.i.d.)** among accepted samples | **Dependent (Correlated)** successive samples forming a stationary Markov chain |
+| **Convergence Rate** | $O\left(\dfrac{1}{\sqrt{N}}\right)$ via standard Law of Large Numbers | $O\left(\dfrac{1}{\sqrt{N_{\text{accepted}}}}\right)$; effective sample size $N_{\text{accepted}} = N \cdot P(\overrightarrow{e})$ | Asymptotic convergence to target posterior distribution $P(\mathbf{Y} \mid \overrightarrow{e})$ as $N \to \infty$ |
+| **Key Operational Bottleneck** | Cannot handle conditional queries efficiently | Exponential sample rejection for multi-variable or rare evidence | Initial **Burn-in period** delay; potential **High-Probability Traps** in correlated spaces |
+
+
+## 4.2 Practical Guidance & Transition to Dynamic Probabilistic Models
+
+### 4.2.1 Algorithm Selection Decision Framework
+
+Selecting the optimal approximate inference algorithm depends on the presence of conditional evidence, evidence prior probability $P(\overrightarrow{e})$, and network connectivity.
+
+```mermaid
+graph TD
+    Start[Inference Query] --> QueryType{Is there conditional evidence e?}
+    
+    QueryType -- No evidence e --> Prior[Use Prior / Forward Sampling]
+    QueryType -- Yes evidence e --> EvProb{Is P e frequent or rare?}
+    
+    EvProb -- Frequent evidence --> Rejection[Use Rejection Sampling]
+    EvProb -- Rare evidence --> CorrelationCheck{Are non-evidence variables tightly correlated?}
+    
+    CorrelationCheck -- Standard / Low correlation --> Gibbs[Use Gibbs Sampling MCMC]
+    CorrelationCheck -- Extremely tight deterministic bounds --> AdvancedMCMC[Use Advanced MCMC / Block Gibbs / Exact Factor Graph]
+
+    %% Styling
+    classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef highlight fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    class Start,Prior,Rejection,Gibbs highlight;
+```
+
+#### Practical Rules of Thumb:
+1. **Unconditioned Baseline Queries ($\hat{P}(X_i)$)**: Always use **Prior Sampling**. Top-down generation is computationally lightweight and guarantees $100\%$ sample acceptance.
+2. **Abundant Conditional Evidence ($P(\overrightarrow{e}) > 0.10$)**: **Rejection Sampling** is highly effective because accepted samples are completely independent (i.i.d.), avoiding burn-in setup or Markov chain autocorrelation.
+3. **Rare Conditional Evidence ($P(\overrightarrow{e}) < 0.01$)**: Use **Gibbs Sampling**. Rejection sampling loses exponential efficiency as evidence size or rarity grows, whereas Gibbs sampling fixes evidence $\overrightarrow{e}$ and generates $100\%$ usable samples after discarding the initial burn-in phase ($K$ sweeps).
+4. **Deterministic or Near-Deterministic CPTs ($P \approx 0$ or $P \approx 1$)**: Exercise caution with standard Gibbs sampling. Near-zero probabilities create high-probability energy barriers that trap the sampler in local modes. In such topologies, block updates or exact inference methods (e.g., Variable Elimination) are preferred.
