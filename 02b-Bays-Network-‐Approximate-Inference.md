@@ -359,52 +359,6 @@ graph TD
     class X,B evidence;
 ```
 
-#### Prior Distributions for Root Nodes ($\text{Parents} = \emptyset$)
-
-#### Pollution ($P$) Prior Table
-| State | $P(P)$ |
-| :--- | :--- |
-| **Low** | $0.90$ |
-| **High** | $0.10$ |
-
-#### Smoker ($S$) Prior Table
-| State | $P(S)$ |
-| :--- | :--- |
-| **True** | $0.30$ |
-| **False** | $0.70$ |
-
-
-#### Intermediate Node CPT: Cancer ($C$)
-Given Parents: $\text{Parents}(C) = \\{P, S\\}$
-
-| Pollution ($P$) | Smoker ($S$) | $P(C = \text{True} \mid P, S)$ | $P(C = \text{False} \mid P, S)$ |
-| :--- | :--- | :--- | :--- |
-| **High** | **True** | $0.050$ | $0.950$ |
-| **High** | **False** | $0.020$ | $0.980$ |
-| **Low** | **True** | $0.030$ | $0.970$ |
-| **Low** | **False** | $0.001$ | $0.999$ |
-
-
-#### Symptom / Diagnostic Leaf Node CPTs
-
-#### X-ray ($X$) CPT (Sensitivity & False Positive Rate)
-Given Parent: $\text{Parents}(X) = \\{C\\}$
-
-| Cancer ($C$) | $P(X = \text{True} \mid C)$ | $P(X = \text{False} \mid C)$ |
-| :--- | :--- | :--- |
-| **True** | $0.90$ | $0.10$ |
-| **False** | $0.20$ | $0.80$ |
-
-#### Bronchitis / Dyspnea ($B$) CPT (Sensitivity & False Positive Rate)
-Given Parent: $\text{Parents}(B) = \\{C\\}$
-
-| Cancer ($C$) | $P(B = \text{True} \mid C)$ | $P(B = \text{False} \mid C)$ |
-| :--- | :--- | :--- |
-| **True** | $0.65$ | $0.35$ |
-| **False** | $0.30$ | $0.70$ |
-
-
-
 Consider the 5-node medical diagnostic network containing variables $\\{P, S, C, X, B\\}$ (Pollution, Smoker, Cancer, X-ray, Dyspnea/Bronchitis). Suppose we observe positive evidence for both diagnostic tests:
 
 $$\overrightarrow{e} = \\{X = \text{True}, B = \text{True}\\}$$
@@ -519,6 +473,54 @@ $$P(S \mid \text{MB}(S)) \propto P(S) \cdot P(C \mid P, S)$$
 Leaf nodes $X$ and $B$ influence root updates strictly through the current state of intermediate node $C$.
 
 ## 3.3 Step-by-Step Walkthrough of One Full Gibbs Sweep
+
+Given the CPTs of our 5-node Bays Net is as follow:
+
+#### Prior Distributions for Root Nodes ($\text{Parents} = \emptyset$)
+
+#### Pollution ($P$) Prior Table
+| State | $P(P)$ |
+| :--- | :--- |
+| **Low** | $0.90$ |
+| **High** | $0.10$ |
+
+#### Smoker ($S$) Prior Table
+| State | $P(S)$ |
+| :--- | :--- |
+| **True** | $0.30$ |
+| **False** | $0.70$ |
+
+
+#### Intermediate Node CPT: Cancer ($C$)
+Given Parents: $\text{Parents}(C) = \\{P, S\\}$
+
+| Pollution ($P$) | Smoker ($S$) | $P(C = \text{True} \mid P, S)$ | $P(C = \text{False} \mid P, S)$ |
+| :--- | :--- | :--- | :--- |
+| **High** | **True** | $0.050$ | $0.950$ |
+| **High** | **False** | $0.020$ | $0.980$ |
+| **Low** | **True** | $0.030$ | $0.970$ |
+| **Low** | **False** | $0.001$ | $0.999$ |
+
+
+#### Symptom / Diagnostic Leaf Node CPTs
+
+#### X-ray ($X$) CPT (Sensitivity & False Positive Rate)
+Given Parent: $\text{Parents}(X) = \\{C\\}$
+
+| Cancer ($C$) | $P(X = \text{True} \mid C)$ | $P(X = \text{False} \mid C)$ |
+| :--- | :--- | :--- |
+| **True** | $0.90$ | $0.10$ |
+| **False** | $0.20$ | $0.80$ |
+
+#### Bronchitis / Dyspnea ($B$) CPT (Sensitivity & False Positive Rate)
+Given Parent: $\text{Parents}(B) = \\{C\\}$
+
+| Cancer ($C$) | $P(B = \text{True} \mid C)$ | $P(B = \text{False} \mid C)$ |
+| :--- | :--- | :--- |
+| **True** | $0.65$ | $0.35$ |
+| **False** | $0.30$ | $0.70$ |
+
+
 
 ### 3.3.1 Initialization & Fixed Evidence Setup
 We initialize the Gibbs sampler with the fixed evidence and arbitrary initial assignments for non-evidence variables:
