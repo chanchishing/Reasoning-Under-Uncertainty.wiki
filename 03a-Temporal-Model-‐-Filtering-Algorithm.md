@@ -422,7 +422,7 @@ The recursive filtering equation is the computational engine of temporal probabi
 
 To understand the derivation, we first define the probability query and establish the notation for evidence partitioning.
 
-At time slice $t$, the agent seeks to compute the posterior distribution of the current hidden state $\overrightarrow{X}_t$ conditioned on the complete sequence of observations from step $1$ to step $t$, denoted as $\overrightarrow{e}_{1:t}$:
+At time slice $t$, the agent seeks to compute the posterior distribution of the current hidden state $\overrightarrow{X}_t$ conditioned on the complete sequence of observations from step $1$ to step $t$, denoted as $\overrightarrow{e}\_{1:t}$:
 
 $$\overrightarrow{B}_t = P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$$
 
@@ -439,6 +439,53 @@ In standard probability theory, any probability rule (such as Bayes' Rule or the
 #### 3.2.3.2 Part I: The Update Step (Conditioning on Current Evidence via Bayes' Rule)
 
 We begin by applying Bayes' Rule to incorporate the latest observation $\overrightarrow{e}_t$.
+
+* **Mathematical Intuition (Conditional Bayes' Rule with Background Context)**:  
+  Recall Bayes' Rule with generic variables $A$ and $B$, conditioned on an invariant background context $K$:
+
+$$P(A \mid B, K) = \dfrac{P(B \mid A, K) P(A \mid K)}{P(B \mid K)} = \alpha P(B \mid A, K) P(A \mid K)$$
+
+  **Proof from First Principles via the Chain Rule of Probability**:
+  
+1. *Definition of Conditional Probability*:  
+   Treating $(B, K)$ as the joint conditioning event:
+
+$$P(A \mid B, K) = \dfrac{P(A, B, K)}{P(B, K)}$$
+
+2. *Factoring the Numerator via the Chain Rule*:  
+     By the General Product Rule (Chain Rule of Probability), we factor the joint distribution $P(A, B, K)$ in the sequence $K \to A \to B$:
+     
+$$
+\begin{alignat*}{4}
+&& P(A, B, K) &= P(K) P(A \mid K) P(B \mid A, K) && \text{Chain Rule of Probability} \\
+\end{alignat*}
+$$
+
+   3. *Factoring the Denominator via the Product Rule*:  
+      Similarly, factoring $P(B, K)$ by conditioning on context $K$:
+
+$$
+\begin{alignat*}{4}
+&& P(B, K) &= P(K) P(B \mid K) && \text{Product Rule of Probability} \\
+\end{alignat*}
+$$
+
+  4. *Substitution and Cancellation*:  
+     Substituting the factored expressions into the definition:
+
+$$\begin{alignat*}{4}
+&& P(A \mid B, K) &= \dfrac{P(A, B, K)}{P(B, K)} && \text{Definition of conditional probability} \\
+&& &= \dfrac{P(K) P(A \mid K) P(B \mid A, K)}{P(K) P(B \mid K)} && \text{Substitute Chain Rule factorizations} \\
+&& &= \dfrac{P(B \mid A, K) P(A \mid K)}{P(B \mid K)} && \because P(K) > 0 \text{ cancels from numerator and denominator} \\
+&& &= \alpha P(B \mid A, K) P(A \mid K) && \text{Define scalar } \alpha = \dfrac{1}{P(B \mid K)} \\
+\end{alignat*}$$
+
+  * **Interpretation for Filtering**: Because the background evidence history $K = \overrightarrow{e}_{1:t-1}$ is held constant, the denominator $P(B \mid K) = P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})$ does not depend on the target state variable $A = \overrightarrow{X}_t$. Thus, it acts as a normalizer $\alpha$, allowing us to update beliefs strictly via the product of the likelihood $P(B \mid A, K)$ and prior $P(A \mid K)$ within context $K$.
+
+
+
+
+
 
 **Mathematical Intuition**:
 Recall Bayes' Rule with generic variables $A$ and $B$, conditioned on background context $K$:
