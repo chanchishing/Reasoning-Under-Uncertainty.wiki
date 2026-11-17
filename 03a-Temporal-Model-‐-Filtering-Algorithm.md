@@ -210,7 +210,7 @@ The weather transition dynamics between consecutive days are parameterized by th
 | **True** (Raining yesterday) | $0.70$ | $0.30$ |
 | **False** (Dry yesterday) | $0.30$ | $0.70$ |
 
-*Domain Intuition*: Weather exhibits temporal persistence (inertia). If it rained yesterday, there is a $70\%$ probability that it continues to rain today. If it was dry yesterday, there is a $70\%$ probability that it remains dry today ($P(R_t = \text{False} \mid R_{t-1} = \text{False}) = 0.70 \implies P(R_t = \text{True} \mid R_{t-1} = \text{False}) = 0.30$).
+*Domain Intuition*: Weather exhibits temporal persistence (inertia). If it rained yesterday, there is a $70\%$ probability that it continues to rain today. If it was dry yesterday, there is a $70\\%$ probability that it remains dry today ($P(R_t = \text{False} \mid R_{t-1} = \text{False}) = 0.70 \implies P(R_t = \text{True} \mid R_{t-1} = \text{False}) = 0.30$).
 
 #### 3. Sensor Model CPT: $P(U_t \mid R_t)$
 The relationship between the director carrying an umbrella and the true weather is parameterized by the following observation CPT:
