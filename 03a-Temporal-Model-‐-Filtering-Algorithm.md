@@ -346,7 +346,7 @@ The fundamental objective of filtering is to maintain and update this belief vec
 
 ### 3.1.2 Online Recursive Computation vs. Batch Re-computation
 
-A foundational question in algorithm design is how an agent should compute $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$ at each time step $t$. Two paradigms exist:
+A foundational question in algorithm design is how an agent should compute $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ at each time step $t$. Two paradigms exist:
 
 1. **Batch Re-computation (Naive Full History Inference)**:
    Whenever a new observation $\overrightarrow{e}_t$ arrives at time $t$, the agent runs standard Bayesian network inference (such as Variable Elimination or Joint Enumeration from Module 2a) over the entire joint network unrolled from $t = 0$ to $t$.
