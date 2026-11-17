@@ -401,7 +401,7 @@ By applying d-separation (Module 2a) to this causal chain structure:
 The recursive derivation naturally decomposes the transition from $\overrightarrow{B}_{t-1}$ to $\overrightarrow{B}_t$ into two conceptual phases:
 
 **Phase 1: The Prediction Step (Projecting Forward in Time)**
-Before incorporating the new observation $\overrightarrow{e}_t$, the agent predicts the state distribution at time $t$ based solely on evidence accumulated up to step $t-1$. This is achieved by marginalizing over the previous hidden state $\overrightarrow{X}_{t-1}$ using the Law of Total Probability:
+Before incorporating the new observation $\overrightarrow{e}_t$, the agent predicts the state distribution at time $t$ based solely on evidence accumulated up to step $t-1$. This is achieved by marginalizing over the previous hidden state $\overrightarrow{X}\_{t-1}$ using the Law of Total Probability:
 
 $$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
 
@@ -413,6 +413,165 @@ Once the new observation $\overrightarrow{e}_t$ is observed, the agent updates t
 $$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) = \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$$
 
 where $\alpha$ is a normalization constant ensuring that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t}) = 1$.
+
+# 3.2.3 Formal Mathematical Derivation (Expanded Step-by-Step Proof)
+
+The recursive filtering equation is the computational engine of temporal probabilistic reasoning. This section provides an expanded, step-by-step mathematical proof demonstrating how the master equation is derived directly from the axioms of probability theory, Bayes' Rule, and the conditional independence properties of the unrolled Bayesian Network.
+
+#### 3.2.3.1 Problem Setup and Background Conditioning Context
+
+To understand the derivation, we first define the probability query and establish the notation for evidence partitioning.
+
+At time slice $t$, the agent seeks to compute the posterior distribution of the current hidden state $\overrightarrow{X}_t$ conditioned on the complete sequence of observations from step $1$ to step $t$, denoted as $\overrightarrow{e}_{1:t}$:
+
+$$\overrightarrow{B}_t = P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$$
+
+We partition the cumulative observation history into two components:
+1. The most recent observation received at the current time step: $\overrightarrow{e}_t$.
+2. The historical observations accumulated up to the previous time step: $\overrightarrow{e}_{1:t-1}$.
+
+Thus, the query is rewritten identically as:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1})$$
+
+In standard probability theory, any probability rule (such as Bayes' Rule or the Law of Total Probability) remains strictly valid when an invariant conditioning context is present across all terms. Throughout the first part of this proof, the historical evidence sequence $\overrightarrow{e}_{1:t-1}$ serves as this constant background context.
+
+#### 3.2.3.2 Part I: The Update Step (Conditioning on Current Evidence via Bayes' Rule)
+
+We begin by applying Bayes' Rule to incorporate the latest observation $\overrightarrow{e}_t$.
+
+**Mathematical Intuition**:
+Recall Bayes' Rule with generic variables $A$ and $B$, conditioned on background context $K$:
+
+$$P(A \mid B, K) = \dfrac{P(B \mid A, K) P(A \mid K)}{P(B \mid K)} = \alpha P(B \mid A, K) P(A \mid K)$$
+
+Setting $A = \overrightarrow{X}_t$, $B = \overrightarrow{e}_t$, and $K = \overrightarrow{e}_{1:t-1}$:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) &= \dfrac{P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})}{P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})} && \text{Apply Bayes' Rule with background } \overrightarrow{e}_{1:t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \text{Replace denominator with normalization constant } \alpha \\
+\end{alignat*}$$
+
+where $\alpha = \dfrac{1}{P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})}$ is a scalar constant that normalizes the distribution so that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t}) = 1$.
+
+**Simplification via the Sensor Markov Property**:
+Now examine the term $P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1})$. 
+In the temporal Bayesian Network graph:
+
+```mermaid
+graph TD
+    X_past[Past States X_0:t-1] --> X_curr[Current State X_t]
+    E_past[Past Evidence E_1:t-1] -.-> X_past
+    X_curr --> E_curr[Current Evidence E_t]
+```
+
+By the **Sensor Markov Assumption** (established in Section 1.3.2 via d-separation in causal chains), the evidence variable $\overrightarrow{E}_t$ has exactly one parent in the DAG: the current state $\overrightarrow{X}_t$. 
+Conditioning on $\overrightarrow{X}_t$ blocks all active paths from $\overrightarrow{E}_t$ to past states $\overrightarrow{X}_{0:t-1}$ and past observations $\overrightarrow{E}_{1:t-1}$. 
+Therefore:
+
+$$\overrightarrow{E}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_t$$
+
+This conditional independence simplifies the likelihood term:
+
+$$P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) = P(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$$
+
+Substituting this back into our expression yields the **Phase 2 Update Equation**:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{E}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_t \text{ (Sensor Markov Property)} \\
+\end{alignat*}$$
+
+At this midpoint, we have decoupled the problem:
+* $P(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$ is directly obtained from the **Sensor Model** CPT.
+* $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$ is the **predicted state distribution** prior to observing $\overrightarrow{e}_t$.
+
+#### 3.2.3.3 Part II: The Prediction Step (Marginalization over Previous State)
+
+We now derive an expression for the predicted term $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$ by connecting it recursively to the previous time slice $t-1$.
+
+**Step 1: Marginalization via the Law of Total Probability**
+The hidden state at the previous time slice, $\overrightarrow{X}_{t-1}$, is not directly observed. To introduce $\overrightarrow{X}_{t-1}$ into the conditioning, we marginalize (sum out) all mutually exclusive and exhaustive possible values $\overrightarrow{x}_{t-1}$ that $\overrightarrow{X}_{t-1}$ could take:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+
+**Step 2: Factoring via the Product Rule of Probability**
+By the definition of conditional probability (the Product Rule), the joint probability of two variables $A$ and $B$ given background $K$ factors as $P(A, B \mid K) = P(A \mid B, K) P(B \mid K)$.
+Applying this to the terms inside the summation with $A = \overrightarrow{X}_t$, $B = \overrightarrow{x}_{t-1}$, and $K = \overrightarrow{e}_{1:t-1}$:
+
+$$P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+
+Substituting this factorization back into the summation gives:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+
+**Step 3: Simplification via the First-Order Markov Property**
+Consider the first factor inside the summation: $P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1})$.
+In the unrolled temporal Bayesian Network:
+
+```mermaid
+graph TD
+    E_past[Past Evidence E_1:t-1] -.-> X_prev[Previous State X_t-1]
+    X_prev --> X_curr[Current State X_t]
+```
+
+The relationship forms a causal chain: $\overrightarrow{E}_{1:t-1} \to \dots \to \overrightarrow{X}_{t-1} \to \overrightarrow{X}_t$.
+By the **First-Order Markov Property** (d-separation in causal chains):
+Once the intermediate state $\overrightarrow{X}_{t-1} = \overrightarrow{x}_{t-1}$ is known/conditioned upon, the node $\overrightarrow{X}_{t-1}$ acts as an information shield (Markov blanket boundary) that d-separates the future state $\overrightarrow{X}_t$ from all past observations $\overrightarrow{e}_{1:t-1}$:
+
+$$\overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1}$$
+
+Consequently, historical evidence $\overrightarrow{e}_{1:t-1}$ provides zero additional information about $\overrightarrow{X}_t$ once $\overrightarrow{x}_{t-1}$ is given:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1})$$
+
+Substituting this simplification into the summation completes the derivation of the **Phase 1 Prediction Equation**:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) &= \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ (First-Order Markov Property)} \\
+\end{alignat*}$$
+
+Notice the fundamental recursive breakthrough:
+* $P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1})$ is the static transition probability given by the **State Transition Model**.
+* $P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$ is precisely the **belief state at time $t-1$** ($\overrightarrow{B}_{t-1}$), which was already computed at the end of the previous time slice!
+
+#### 3.2.3.4 Part III: Complete End-to-End Derivation Alignment
+
+Combining the Update Step (Part I) and the Prediction Step (Part II) yields the continuous multi-line derivation:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) &= P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) && \text{Partition evidence into current } \overrightarrow{e}_t \text{ and past } \overrightarrow{e}_{1:t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Bayes' Rule conditioning on } \overrightarrow{e}_t \text{ with background } \overrightarrow{e}_{1:t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{E}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_t \text{ by Sensor Markov Property} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Marginalize over previous hidden state } \overrightarrow{X}_{t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Product Rule of Probability to joint term} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ by First-Order Markov Property} \\
+\end{alignat*}$$
+
+#### 3.2.3.5 The Recursive Engine and Computational Insight
+
+This algebraic identity proves why filtering can run continuously in an online stream without growing in memory or execution time:
+
+```mermaid
+graph TD
+    B_prev[Prior Belief B_t-1: P X_t-1 | e_1:t-1] --> Predict[Prediction Phase: Sum over x_t-1 of P X_t | x_t-1 * B_t-1]
+    Predict --> P_pred[Predicted State: P X_t | e_1:t-1]
+    P_pred --> Update[Update Phase: Multiply by Sensor Likelihood P e_t | X_t]
+    E_curr[Current Observation e_t] --> Update
+    Update --> Norm[Normalize with alpha]
+    Norm --> B_curr[New Belief B_t: P X_t | e_1:t]
+```
+
+At every discrete step $t$:
+1. **Input**: A static vector of length $|X|$, representing $\overrightarrow{B}_{t-1} = P(\overrightarrow{X}_{t-1} \mid \overrightarrow{e}_{1:t-1})$, and the single new observation $\overrightarrow{e}_t$.
+2. **Matrix-Vector Multiplication (Prediction)**: We project $\overrightarrow{B}_{t-1}$ forward through the transition matrix $T$ where $T_{ij} = P(X_t = j \mid X_{t-1} = i)$.
+3. **Element-wise Product (Update)**: We perform an element-wise (Hadamard) product between the predicted vector and the sensor likelihood column vector $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$.
+4. **Normalization**: We divide by the sum of vector elements to obtain a valid probability distribution.
+5. **Output**: The new belief state vector $\overrightarrow{B}_t$, while all older raw observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}_{t-1}$ are safely discarded from memory.
+
+
+
+
+
 
 ### 3.2.3 Formal Mathematical Derivation
 
@@ -426,6 +585,10 @@ $$\begin{alignat*}{4}
 && &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Product Rule of Probability to joint term} \\
 && &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ by First-Order Markov Property} \\
 \end{alignat*}$$
+
+
+
+
 
 ### 3.2.4 The Unified Filtering Master Equation
 
