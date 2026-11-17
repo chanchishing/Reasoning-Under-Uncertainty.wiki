@@ -107,7 +107,7 @@ In Module 2a, we proved the canonical properties of a 3-node **Causal Chain** ($
 $$P(C \mid A, B) = P(C \mid B) \iff A \perp C \mid B$$
 
 The unrolled temporal state sequence $\overrightarrow{X}_0 \to \overrightarrow{X}_1 \to \dots \to \overrightarrow{X}\_{t-1} \to \overrightarrow{X}_t$ forms an extended causal chain. By the d-separation theorem:
-* Conditioning on the immediate past state $\overrightarrow{X}\_{t-1}$ blocks all active paths from the historical trajectory $\{\overrightarrow{X}_0, \dots, \overrightarrow{X}\_{t-2}\}$ to the current state $\overrightarrow{X}_t$.
+* Conditioning on the immediate past state $\overrightarrow{X}\_{t-1}$ blocks all active paths from the historical trajectory $\\{\overrightarrow{X}_0, \dots, \overrightarrow{X}\_{t-2}\\}$ to the current state $\overrightarrow{X}_t$.
 * In other words, the immediate past state $\overrightarrow{X}\_{t-1}$ **screens off** the current state $\overrightarrow{X}_t$ from all older history:
 
 $$\overrightarrow{X}_t \perp \\{\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_{t-2}\\} \mid \overrightarrow{X}_{t-1}$$
@@ -326,3 +326,257 @@ In quantitative finance and algorithmic asset management:
   * *Filtering*: Estimates the current latent volatility regime from recent tick-by-tick market returns, dynamically adjusting trading risk exposure and option pricing parameters in real time.
   * *Prediction*: Forecasts the likelihood of transitioning into an illiquid market state over the subsequent trading week ($t+h$) to establish risk buffers and Value-at-Risk (VaR) allocations.
 
+# 3. The Filtering Algorithm: Theory, Derivation, and Bayes Net Foundations
+
+## 3.1 The Filtering Problem Formulation
+
+### 3.1.1 Definition of the Belief State
+
+In temporal probabilistic reasoning, an agent's understanding of the world at any discrete time $t$ is encapsulated by its **belief state**. The belief state is the posterior conditional probability distribution over the current hidden state vector $\overrightarrow{X}_t$, conditioned on the entire historical sequence of observed evidence from step $1$ up to time $t$, denoted as $\overrightarrow{e}\_{1:t}$:
+
+$$\overrightarrow{B}_t = \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$$
+
+In this vector notation:
+* The vector arrow $\overrightarrow{B}_t$ and $\overrightarrow{P}$ indicates that the belief state represents a complete probability distribution over all possible discrete assignments of the hidden state variable $\overrightarrow{X}_t$.
+* For a binary state variable such as the umbrella example $R_t \in \\{\text{True}, \text{False}\\}$, the belief state is a 2-dimensional probability vector:
+
+$$\overrightarrow{B}_t = \langle P(R_t = \text{True} \mid \overrightarrow{e}_{1:t}), P(R_t = \text{False} \mid \overrightarrow{e}_{1:t}) \rangle$$
+
+The fundamental objective of filtering is to maintain and update this belief vector $\overrightarrow{B}_t$ continuously as time progresses and new observations arrive.
+
+### 3.1.2 Online Recursive Computation vs. Batch Re-computation
+
+A foundational question in algorithm design is how an agent should compute $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$ at each time step $t$. Two paradigms exist:
+
+1. **Batch Re-computation (Naive Full History Inference)**:
+   Whenever a new observation $\overrightarrow{e}_t$ arrives at time $t$, the agent runs standard Bayesian network inference (such as Variable Elimination or Joint Enumeration from Module 2a) over the entire joint network unrolled from $t = 0$ to $t$.
+   * **Computational Time Complexity**: Because the unrolled Bayesian network grows by one time slice at every step, the total number of variables in the network at step $t$ is $2t + 1$. Performing exact inference from scratch at every step requires time that grows at least linearly with history, yielding an accumulated complexity of $O(t^2)$ after $t$ steps.
+   * **Space Complexity**: The agent must permanently retain the entire history of evidence $\overrightarrow{e}_{1:t}$ in memory, requiring $O(t)$ storage space. In systems running indefinitely (such as autonomous robotics, continuous medical telemetry, or stock market tracking), unbounded memory growth leads to inevitable system failure.
+
+2. **Online Recursive Computation (The Filtering Approach)**:
+   Instead of looking back through all raw past observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}_{t-1}$, the agent summarizes all past historical evidence into a single compact sufficient statistic: the prior belief state $\overrightarrow{B}_{t-1} = \overrightarrow{P}(\overrightarrow{X}_{t-1} \mid \overrightarrow{e}_{1:t-1})$.
+   * When a new observation $\overrightarrow{e}_t$ arrives, the agent computes $\overrightarrow{B}_t$ solely as a function of the previous belief $\overrightarrow{B}_{t-1}$ and the current evidence $\overrightarrow{e}_t$:
+
+$$\overrightarrow{B}_t = \text{FORWARD}(\overrightarrow{B}_{t-1}, \overrightarrow{e}_t)$$
+
+   * **Computational Time Complexity**: $O(1)$ constant time per step (independent of $t$).
+   * **Space Complexity**: $O(1)$ constant space, as past raw observations can be discarded immediately after processing.
+
+```mermaid
+graph TD
+    PrevBelief["Previous Belief State B_{t-1} = P(X_{t-1} | e_{1:t-1})"] --> PredictStep["Prediction Step (Marginalize X_{t-1})"]
+    TransitionModel["Transition Model P(X_t | X_{t-1})"] --> PredictStep
+    PredictStep --> PriorState["Prior Belief at t: P(X_t | e_{1:t-1})"]
+    PriorState --> UpdateStep["Update Step (Condition on e_t via Bayes' Rule)"]
+    NewEvidence["Current Evidence e_t"] --> SensorModel["Sensor Model P(e_t | X_t)"]
+    SensorModel --> UpdateStep
+    UpdateStep --> Norm["Normalization Constant alpha"]
+    Norm --> NewBelief["Updated Belief State B_t = P(X_t | e_{1:t})"]
+```
+
+## 3.2 Rigorous Derivation from Bayesian Network Principles
+
+### 3.2.1 Temporal Unrolling of the Bayes Net Factorization Theorem
+
+In Module 2a, the Core Bayesian Network Factorization Theorem proved that any Bayesian network DAG decomposes the full joint distribution into the product of each variable conditioned on its parents:
+
+$$P(V_1, V_2, \dots, V_n) = \prod\limits_{i=1}^n P(V_i \mid \text{Parents}(V_i))$$
+
+For a temporal model unrolled from $t = 0$ to $t$, the set of all variables comprises the hidden states $\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_t$ and the observed evidence variables $\overrightarrow{E}_1, \overrightarrow{E}_2, \dots, \overrightarrow{E}_t$. Examining parent relationships in the DAG:
+* $\text{Parents}(\overrightarrow{X}_0) = \emptyset$ (Prior model $P(\overrightarrow{X}_0)$).
+* $\text{Parents}(\overrightarrow{X}_i) = \\{\overrightarrow{X}_{i-1}\\}$ for $i \ge 1$ (First-Order Markov Transition Model $P(\overrightarrow{X}_i \mid \overrightarrow{X}_{i-1})$).
+* $\text{Parents}(\overrightarrow{E}_i) = \\{\overrightarrow{X}_i\\}$ for $i \ge 1$ (Sensor Observation Model $P(\overrightarrow{E}_i \mid \overrightarrow{X}_i)$).
+
+Thus, the full joint distribution factorizes into:
+
+$$P(\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_t, \overrightarrow{E}_1, \dots, \overrightarrow{E}_t) = P(\overrightarrow{X}_0) \prod\limits_{i=1}^t P(\overrightarrow{X}_i \mid \overrightarrow{X}_{i-1}) P(\overrightarrow{E}_i \mid \overrightarrow{X}_i)$$
+
+By applying d-separation (Module 2a) to this causal chain structure:
+1. **First-Order Markov Property**: Conditioning on state $\overrightarrow{X}_{t-1}$ d-separates $\overrightarrow{X}_t$ from all past states $\overrightarrow{X}_{0:t-2}$ and past observations $\overrightarrow{E}_{1:t-1}$.
+2. **Sensor Markov Property**: Conditioning on current state $\overrightarrow{X}_t$ d-separates current observation $\overrightarrow{E}_t$ from all historical states $\overrightarrow{X}_{0:t-1}$ and past observations $\overrightarrow{E}_{1:t-1}$.
+
+### 3.2.2 The Two-Phase Decomposition: Prediction and Update
+
+The recursive derivation naturally decomposes the transition from $\overrightarrow{B}_{t-1}$ to $\overrightarrow{B}_t$ into two conceptual phases:
+
+**Phase 1: The Prediction Step (Projecting Forward in Time)**
+Before incorporating the new observation $\overrightarrow{e}_t$, the agent predicts the state distribution at time $t$ based solely on evidence accumulated up to step $t-1$. This is achieved by marginalizing over the previous hidden state $\overrightarrow{X}_{t-1}$ using the Law of Total Probability:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+
+* Intuition: This is a matrix-vector product where the transition probability matrix propagates the uncertainty of yesterday's belief state forward into today.
+
+**Phase 2: The Update Step (Conditioning on New Evidence)**
+Once the new observation $\overrightarrow{e}_t$ is observed, the agent updates the predicted distribution using Bayes' Rule:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) = \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$$
+
+where $\alpha$ is a normalization constant ensuring that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t}) = 1$.
+
+### 3.2.3 Formal Mathematical Derivation
+
+Here is the complete step-by-step derivation deriving the master filtering equation from the basic laws of probability and Bayes Net independence properties:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) &= P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) && \text{Partition evidence vector into current } \overrightarrow{e}_t \text{ and past } \overrightarrow{e}_{1:t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Bayes' Rule conditioning on } \overrightarrow{e}_t \text{ with background } \overrightarrow{e}_{1:t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{E}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_t \text{ by Sensor Markov Property} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Marginalize over previous hidden state } \overrightarrow{X}_{t-1} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Product Rule of Probability to joint term} \\
+&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ by First-Order Markov Property} \\
+\end{alignat*}$$
+
+### 3.2.4 The Unified Filtering Master Equation
+
+Combining Phase 1 and Phase 2 yields the standard recursive filtering equation:
+
+$$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = \alpha \overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+
+In this expression:
+* $P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$ is the known scalar entry from yesterday's belief state $\overrightarrow{B}_{t-1}$.
+* $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1})$ is the row of the transition model corresponding to previous state $\overrightarrow{x}_{t-1}$.
+* $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$ is the likelihood vector obtained from the sensor model given current evidence $\overrightarrow{e}_t$.
+* $\alpha = \dfrac{1}{\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{e}_t \mid \overrightarrow{x}_t) P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t-1})}$ is the normalization constant.
+
+## 3.3 Step-by-Step Numerical Walkthrough (Umbrella World)
+
+To illustrate the algebraic mechanics of the recursive filtering equation, we compute the belief state for Day 1 and Day 2 of the Umbrella Security Guard problem introduced in Section 1.4.
+
+**Recap of Model Parameters**:
+* State variable: $R_t \in \\{r_t, \neg r_t\\}$ (where $r_t$ denotes Rain, $\neg r_t$ denotes No Rain).
+* Evidence variable: $U_t \in \\{u_t, \neg u_t\\}$ (where $u_t$ denotes Umbrella observed, $\neg u_t$ denotes No Umbrella).
+* Prior Distribution at Day 0:
+$$\overrightarrow{P}(R_0) = \langle P(r_0), P(\neg r_0) \rangle = \langle 0.50, 0.50 \rangle$$
+* Transition Model $P(R_t \mid R_{t-1})$:
+  * $P(r_t \mid r_{t-1}) = 0.70, \quad P(\neg r_t \mid r_{t-1}) = 0.30$
+  * $P(r_t \mid \neg r_{t-1}) = 0.30, \quad P(\neg r_t \mid \neg r_{t-1}) = 0.70$
+* Sensor Model $P(U_t \mid R_t)$:
+  * $P(u_t \mid r_t) = 0.90, \quad P(\neg u_t \mid r_t) = 0.10$
+  * $P(u_t \mid \neg r_t) = 0.20, \quad P(\neg u_t \mid \neg r_t) = 0.80$
+
+### 3.3.1 Day 1: Evidence $U_1 = \text{True}$ ($u_1$)
+
+On Day 1, the guard observes the director carrying an umbrella ($U_1 = u_1$).
+
+**Step 1: Prediction Step (Projecting Day 0 to Day 1)**
+We calculate the predicted probability of rain before seeing the umbrella by marginalizing over $R_0$:
+
+$$\begin{alignat*}{4}
+&& P(r_1) &= \sum\limits_{r_0 \in \\{r_0, \neg r_0\\}} P(r_1 \mid r_0) P(r_0) && \text{Law of Total Probability over Day 0 states} \\
+&& &= P(r_1 \mid r_0) P(r_0) + P(r_1 \mid \neg r_0) P(\neg r_0) && \text{Expand summation} \\
+&& &= (0.70)(0.50) + (0.30)(0.50) && \text{Substitute transition and prior probabilities} \\
+&& &= 0.35 + 0.15 && \text{Compute terms} \\
+&& &= 0.50 && \\
+\end{alignat*}$$
+
+Similarly, for $\neg r_1$:
+
+$$\begin{alignat*}{4}
+&& P(\neg r_1) &= P(\neg r_1 \mid r_0) P(r_0) + P(\neg r_1 \mid \neg r_0) P(\neg r_0) && \text{Law of Total Probability} \\
+&& &= (0.30)(0.50) + (0.70)(0.50) && \text{Substitute transition and prior probabilities} \\
+&& &= 0.15 + 0.35 && \text{Compute terms} \\
+&& &= 0.50 && \\
+\end{alignat*}$$
+
+Thus, the predicted state vector before incorporating Day 1 evidence is:
+
+$$\overrightarrow{P}(R_1) = \langle 0.50, 0.50 \rangle$$
+
+**Step 2: Update Step (Incorporating Evidence $U_1 = u_1$)**
+We multiply the predicted probabilities by the sensor likelihood of seeing an umbrella:
+
+$$\begin{alignat*}{4}
+&& P(R_1 \mid u_1) &= \alpha P(u_1 \mid R_1) P(R_1) && \text{Bayes' Rule} \\
+&& &= \alpha \langle P(u_1 \mid r_1) P(r_1), P(u_1 \mid \neg r_1) P(\neg r_1) \rangle && \text{Vector component breakdown} \\
+&& &= \alpha \langle (0.90)(0.50), (0.20)(0.50) \rangle && \text{Substitute sensor likelihoods and predictions} \\
+&& &= \alpha \langle 0.45, 0.10 \rangle && \text{Unnormalized joint probabilities} \\
+\end{alignat*}$$
+
+**Step 3: Normalization**
+We compute the normalization constant $\alpha_1$:
+
+$$\alpha_1 = \dfrac{1}{0.45 + 0.10} = \dfrac{1}{0.55} \approx 1.81818$$
+
+Applying $\alpha_1$:
+
+$$P(r_1 \mid u_1) = \dfrac{0.45}{0.55} = \dfrac{9}{11} \approx 0.8182$$
+
+$$P(\neg r_1 \mid u_1) = \dfrac{0.10}{0.55} = \dfrac{2}{11} \approx 0.1818$$
+
+Thus, the updated belief state at the end of Day 1 is:
+
+$$\overrightarrow{B}_1 = \overrightarrow{P}(R_1 \mid u_1) \approx \langle 0.8182, 0.1818 \rangle$$
+
+Notice how seeing an umbrella increased the probability of rain from an initial prior of $0.50$ to nearly $82\%$.
+
+### 3.3.2 Day 2: Evidence $U_2 = \text{True}$ ($u_2$)
+
+On Day 2, the director again brings an umbrella ($U_2 = u_2$). We use $\overrightarrow{B}_1 = \langle 0.8182, 0.1818 \rangle$ as our recursive input.
+
+**Step 1: Prediction Step (Projecting Day 1 to Day 2)**
+Marginalizing over Day 1 states:
+
+$$\begin{alignat*}{4}
+&& P(r_2 \mid u_1) &= \sum\limits_{r_1 \in \\{r_1, \neg r_1\\}} P(r_2 \mid r_1) P(r_1 \mid u_1) && \text{Marginalize over } R_1 \text{ conditioned on past evidence } u_1 \\
+&& &= P(r_2 \mid r_1) P(r_1 \mid u_1) + P(r_2 \mid \neg r_1) P(\neg r_1 \mid u_1) && \text{Expand summation} \\
+&& &= (0.70)(0.8182) + (0.30)(0.1818) && \text{Substitute transition parameters and } \overrightarrow{B}_1 \\
+&& &\approx 0.5727 + 0.0545 && \text{Compute terms} \\
+&& &\approx 0.6273 && \\
+\end{alignat*}$$
+
+For $\neg r_2$:
+
+$$\begin{alignat*}{4}
+&& P(\neg r_2 \mid u_1) &= P(\neg r_2 \mid r_1) P(r_1 \mid u_1) + P(\neg r_2 \mid \neg r_1) P(\neg r_1 \mid u_1) && \text{Law of Total Probability} \\
+&& &= (0.30)(0.8182) + (0.70)(0.1818) && \text{Substitute transition parameters and } \overrightarrow{B}_1 \\
+&& &\approx 0.2455 + 0.1273 && \text{Compute terms} \\
+&& &\approx 0.3727 && \\
+\end{alignat*}$$
+
+Notice that before observing the Day 2 umbrella, the predicted belief of rain dropped from $0.8182$ to $0.6273$. This occurs because the weather has a $30\%$ chance of changing ($P(\neg r_t \mid r_{t-1}) = 0.30$), introducing uncertainty as we project forward in time.
+
+The predicted state vector is:
+
+$$\overrightarrow{P}(R_2 \mid u_1) \approx \langle 0.6273, 0.3727 \rangle$$
+
+**Step 2: Update Step (Incorporating Evidence $U_2 = u_2$)**
+Conditioning on the new observation $U_2 = u_2$:
+
+$$\begin{alignat*}{4}
+&& P(R_2 \mid u_1, u_2) &= \alpha P(u_2 \mid R_2) P(R_2 \mid u_1) && \text{Bayes' Rule} \\
+&& &= \alpha \langle P(u_2 \mid r_2) P(r_2 \mid u_1), P(u_2 \mid \neg r_2) P(\neg r_2 \mid u_1) \rangle && \text{Component breakdown} \\
+&& &= \alpha \langle (0.90)(0.6273), (0.20)(0.3727) \rangle && \text{Substitute sensor likelihoods and predictions} \\
+&& &\approx \alpha \langle 0.5645, 0.0745 \rangle && \text{Unnormalized joint probabilities} \\
+\end{alignat*}$$
+
+**Step 3: Normalization**
+We compute the normalization constant $\alpha_2$:
+
+$$\alpha_2 = \dfrac{1}{0.5645 + 0.0745} = \dfrac{1}{0.6391} \approx 1.5647$$
+
+Applying $\alpha_2$:
+
+$$P(r_2 \mid u_1, u_2) = \dfrac{0.5645}{0.6391} \approx 0.8834$$
+
+$$P(\neg r_2 \mid u_1, u_2) = \dfrac{0.0745}{0.6391} \approx 0.1166$$
+
+Thus, the updated belief state at the end of Day 2 is:
+
+$$\overrightarrow{B}_2 = \overrightarrow{P}(R_2 \mid u_1, u_2) \approx \langle 0.8834, 0.1166 \rangle$$
+
+### 3.3.3 Numerical Convergence and Belief Evolution Analysis
+
+Examining the progression of the belief in rain over the sequence of umbrella observations reveals key characteristics of temporal inference:
+
+| Stage | Event / Observation | $P(\text{Rain})$ | $P(\text{No Rain})$ | Core Probabilistic Driver |
+| :--- | :--- | :--- | :--- | :--- |
+| **Day 0** | Initial Prior | $0.5000$ | $0.5000$ | Stationary equilibrium prior |
+| **Day 1: Predict** | Projection $t=0 \to 1$ | $0.5000$ | $0.5000$ | Matrix multiplication with symmetric prior |
+| **Day 1: Update** | Observation $U_1 = \text{True}$ | $0.8182$ | $0.1818$ | High sensor likelihood ratio $\dfrac{P(u \mid r)}{P(u \mid \neg r)} = \dfrac{0.90}{0.20} = 4.5$ |
+| **Day 2: Predict** | Projection $t=1 \to 2$ | $0.6273$ | $0.3727$ | Temporal diffusion / uncertainty decay toward stationary distribution |
+| **Day 2: Update** | Observation $U_2 = \text{True}$ | $0.8834$ | $0.1166$ | Reinforcement by consecutive positive evidence |
+
+Key takeaways from this progression:
+1. **The Dampening Effect of the Prediction Step**: Between the update of Day 1 ($0.8182$) and the prediction of Day 2 ($0.6273$), confidence drops. Transition models with non-deterministic transitions always act to inject entropy, pulling belief states toward the system's stationary distribution.
+2. **The Reinforcement Effect of Consecutive Evidence**: Observing an umbrella two days in a row overcomes this entropy injection, driving the belief in rain higher ($0.8834$) than it was on Day 1 ($0.8182$).
+3. **Asymptotic Convergence**: If the director continues to bring an umbrella every day ($u_1, u_2, u_3, \dots, u_\infty$), the belief state will asymptotically converge to a fixed-point upper bound determined by the balance between the sensor's false-positive rate ($0.20$) and the weather's persistence rate ($0.70$).
