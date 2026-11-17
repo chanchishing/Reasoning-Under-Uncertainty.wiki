@@ -223,3 +223,106 @@ The relationship between the director carrying an umbrella and the true weather 
 *Domain Intuition*:
 * **Sensor Sensitivity**: When it is raining, the director carries an umbrella $90\%$ of the time ($P(U_t = \text{True} \mid R_t = \text{True}) = 0.90$).
 * **False Positive Rate**: When it is not raining, there is still a $20\%$ chance the director carries an umbrella as a precaution ($P(U_t = \text{True} \mid R_t = \text{False}) = 0.20$).
+
+# 2. Inference in Temporal Models
+
+## 2.1 Taxonomy of Temporal Inference Tasks
+In static Bayesian Networks (Module 2a), probabilistic inference computes posterior distributions over query variables given fixed, timeless evidence $P(\text{Query} \mid \text{Evidence})$. When time is introduced, the relationship between the time index of the query state variable and the time interval of the observed evidence sequence defines the fundamental taxonomy of temporal reasoning.
+
+Formally, let the sequence of evidence observed from time step $1$ up to time step $t$ be represented by the composite evidence vector $\overrightarrow{e}_{1:t} = (\overrightarrow{e}_1, \overrightarrow{e}_2, \dots, \overrightarrow{e}_t)$. Temporal probabilistic inference tasks are categorized by evaluating the query distribution over a hidden state vector $\overrightarrow{X}_k$ at time $k$ relative to the evidence horizon $t$:
+
+```mermaid
+graph TD
+    EvidenceHorizon["Evidence Horizon Observed: e_1:t (Time 1 to t)"] --> TaskSelect{"Relationship between Target State Time k and Evidence Time t"}
+    TaskSelect -- "k = t" --> FilterNode["Filtering: P(X_t | e_1:t)<br/>Track Current State"]
+    TaskSelect -- "k = t + h (h > 0)" --> PredNode["Prediction: P(X_t+h | e_1:t)<br/>Forecast Future State"]
+    TaskSelect -- "k < t (0 <= k < t)" --> SmoothNode["Smoothing: P(X_k | e_1:t)<br/>Hindsight / Past Reconstruction"]
+    TaskSelect -- "k = 1:t (Sequence)" --> MostLikelyNode["Most Likely Explanation: argmax P(x_1:t | e_1:t)<br/>Viterbi / Sequence Decoding"]
+
+    classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef highlight fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    class FilterNode,PredNode,SmoothNode,MostLikelyNode highlight;
+```
+
+### 2.1.1 Filtering (Tracking the Present)
+**Filtering** (also called **state estimation** or **tracking**) computes the posterior probability distribution over the *current* unobserved state $\overrightarrow{X}_t$ given all evidence accumulated from the beginning up through time $t$:
+
+$$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$$
+
+* **Temporal Relationship**: $k = t$.
+* **Operational Objective**: To maintain an up-to-date, real-time assessment (the **belief state**) of where the system currently is, systematically stripping away (filtering out) sensor noise and environmental uncertainty.
+* **Algorithmic Nature**: Filtering is calculated **recursively online**. The agent does not reprocess the historical database from $t=0$; instead, the agent updates its previous belief state $\overrightarrow{P}(\overrightarrow{X}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$ using only the transition model and the newest sensor observation $\overrightarrow{e}_t$.
+
+### 2.1.2 Prediction (Forecasting the Future)
+**Prediction** (also known as **forecasting**) computes the posterior distribution over a *future* unobserved state $\overrightarrow{X}\_{t+h}$ (for horizon lead time $h > 0$) given the evidence accumulated only up to the present time $t$:
+
+$$\overrightarrow{P}(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t}) \quad \text{where } h > 0$$
+
+* **Temporal Relationship**: $k = t + h > t$.
+* **Operational Objective**: To evaluate the probable future evolution of the system before observations for those future periods are witnessed.
+* **Mechanism & Horizon Decay**: Prediction runs the transition model forward through repeated matrix multiplications without incorporating new sensor evidence (since future evidence has not yet occurred). As the forecast horizon $h \to \infty$, the predictive distribution $\overrightarrow{P}(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ progressively loses the informative value of evidence $\overrightarrow{e}\_{1:t}$ and asymptotically converges to the stationary prior distribution of the Markov chain.
+
+### 2.1.3 Smoothing (Hindsight over the Past)
+**Smoothing** (also referred to as **hindsight** or **retrospective analysis**) computes the posterior distribution over a *past* hidden state $\overrightarrow{X}_k$ (where $0 \le k < t$) given evidence gathered up through a subsequent time $t$:
+
+$$\overrightarrow{P}(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) \quad \text{where } 0 \le k < t$$
+
+* **Temporal Relationship**: $k < t$.
+* **Operational Objective**: To reconstruct history with greater accuracy than was possible in real time. 
+* **Intuition & Information Gain**: When estimating $\overrightarrow{X}_k$ at the time it occurred ($k$), only historical evidence $\overrightarrow{e}\_{1:k}$ was available. By incorporating future evidence $\overrightarrow{e}\_{k+1:t}$, smoothing uses observations that occurred *after* event $\overrightarrow{X}_k$ to refine, clarify, and resolve historical ambiguities (e.g., medical post-mortems, forensic accounting, or re-evaluating historical weather records).
+
+### 2.1.4 Most Likely Explanation (Decoding the State Sequence)
+While filtering, prediction, and smoothing evaluate marginal probability distributions over individual state variables $\overrightarrow{X}_k$, the **Most Likely Explanation** task seeks the single joint sequence of hidden states that maximizes the posterior probability given all witnessed observations:
+
+$$\overrightarrow{x}_{1:t}^* = \underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}~P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$$
+
+* **Operational Objective**: To find the optimal coherent historical trajectory rather than isolated marginal state probabilities.
+* **Algorithmic Foundation**: Evaluated efficiently via the dynamic programming **Viterbi Algorithm** (which replaces the marginalization summation operators in filtering with maximization operators).
+
+### 2.1.5 Comparative Summary Matrix of Temporal Inference Tasks
+The table below summarizes the four primary inference queries executed over temporal Bayesian Networks:
+
+| Inference Task | Target Query Form | State Index ($k$) vs. Evidence Horizon ($t$) | Primary Operational Use Case |
+| :--- | :--- | :--- | :--- |
+| **Filtering** | $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ | $k = t$ | Real-time monitoring, robotic localization, tracking |
+| **Prediction** | $\overrightarrow{P}(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ | $k = t + h$ ($h > 0$) | Early warning systems, weather forecasting, demand planning |
+| **Smoothing** | $\overrightarrow{P}(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ | $k < t$ ($0 \le k < t$) | Historical diagnostic auditing, trajectory reconstruction |
+| **Most Likely Explanation** | $\arg\max\limits_{\overrightarrow{x}\_{1:t}} P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ | Sequence $\overrightarrow{X}_{1:t}$ | Speech transcription, gene sequence alignment, decoding |
+
+## 2.2 Real-World Applications of Temporal Inference
+Temporal probabilistic inference provides the foundational mathematical engine across a wide spectrum of computational and data science domains where true underlying conditions cannot be directly inspected and must be inferred from sequential noisy signals.
+
+### 2.2.1 Speech Recognition
+In automated speech processing, an acoustic signal is captured continuously over time by a microphone:
+
+* **Hidden State Space ($\overrightarrow{X}_t$)**: The sequence of intended phonemes, syllables, or words uttered by the speaker.
+* **Evidence Vector ($\overrightarrow{E}_t$)**: The discrete acoustic spectral feature vectors (e.g., Mel-Frequency Cepstral Coefficients, MFCCs) extracted from short overlapping audio frames (typically 10–25 milliseconds).
+* **Inference Operations Applied**:
+  * *Filtering*: Interprets incoming streaming audio in real time, maintaining a running probability distribution over candidate words to enable low-latency interactive voice assistants.
+  * *Most Likely Explanation (Viterbi Decoding)*: Recovers the complete, most grammatical sentence sequence from the entire spoken audio utterance by integrating lexical transition models (language grammar) and acoustic observation likelihoods.
+
+```mermaid
+graph TD
+    PhonemeT["Hidden State X_t: Intended Word / Phoneme"] --> AcousticT["Observable Evidence E_t: Acoustic Spectral Features (MFCCs)"]
+    PhonemeT --> PhonemeNext["Hidden State X_t+1: Next Word / Phoneme"]
+    AcousticT --> AudioDecoder["Online Real-Time Filtering & Viterbi Decoder"]
+```
+
+### 2.2.2 Health and Patient Monitoring
+In intensive care units (ICUs) or chronic illness tracking (such as the diabetic patient scenario introduced in the lecture):
+
+* **Hidden State Space ($\overrightarrow{X}_t$)**: The actual physiological health status of the patient (e.g., true blood glucose concentration, onset of systemic sepsis, or internal cardiac arterial pressure).
+* **Evidence Vector ($\overrightarrow{E}_t$)**: Discrete physical and biochemical measurements gathered at discrete intervals (e.g., finger-prick blood sugar readings, continuous heart rate telemetry, blood pressure cuffs, insulin dosage records, and dietary logs).
+* **Inference Operations Applied**:
+  * *Filtering*: Continuously tracks the current physiological state of the patient, alerting clinicians immediately when the probability of an acute adverse event (such as ketoacidosis or septic shock) crosses a safety threshold despite noisy sensor readings.
+  * *Smoothing*: Analyzes patient records over the preceding 48 hours to determine the exact time a treatment regime began failing, allowing medical researchers to evaluate pharmacological efficacy.
+
+### 2.2.3 Financial Market Volatility Tracking
+In quantitative finance and algorithmic asset management:
+
+* **Hidden State Space ($\overrightarrow{X}_t$)**: The unobservable macroeconomic regime or latent market volatility state (e.g., High-Volatility Panic Regime vs. Low-Volatility Bullish Regime).
+* **Evidence Vector ($\overrightarrow{E}_t$)**: Observable high-frequency transaction data, discrete daily closing price returns, bid-ask spreads, and trade volume metrics.
+* **Inference Operations Applied**:
+  * *Filtering*: Estimates the current latent volatility regime from recent tick-by-tick market returns, dynamically adjusting trading risk exposure and option pricing parameters in real time.
+  * *Prediction*: Forecasts the likelihood of transitioning into an illiquid market state over the subsequent trading week ($t+h$) to establish risk buffers and Value-at-Risk (VaR) allocations.
+
