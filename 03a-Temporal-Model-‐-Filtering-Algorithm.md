@@ -94,10 +94,10 @@ The sensor model accounts for measurement inaccuracies, sensor noise, false alar
 ## 1.3 Fundamental Markov Assumptions and Stationarity
 
 ### 1.3.1 First-Order Markov Assumption (Causal Chain Screening)
-Specifying an unconstrained transition model that depends on the entire historical sequence $\overrightarrow{X}_{0:t-1}$ causes the state space and parameter requirements to grow without bound as $t$ advances. To make temporal reasoning computationally tractable, we introduce the **First-Order Markov Assumption**.
+Specifying an unconstrained transition model that depends on the entire historical sequence $\overrightarrow{X}\_{0:t-1}$ causes the state space and parameter requirements to grow without bound as $t$ advances. To make temporal reasoning computationally tractable, we introduce the **First-Order Markov Assumption**.
 
 #### Formal Definition
-A temporal stochastic process satisfies the first-order Markov property if the conditional probability distribution of the current state $\overrightarrow{X}_t$, given all past states $\overrightarrow{X}_{0:t-1}$, depends exclusively on the immediately preceding state $\overrightarrow{X}_{t-1}$:
+A temporal stochastic process satisfies the first-order Markov property if the conditional probability distribution of the current state $\overrightarrow{X}_t$, given all past states $\overrightarrow{X}\_{0:t-1}$, depends exclusively on the immediately preceding state $\overrightarrow{X}\_{t-1}$:
 
 $$P(\overrightarrow{X}_t \mid \overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_{t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{X}_{t-1})$$
 
@@ -106,18 +106,18 @@ In Module 2a, we proved the canonical properties of a 3-node **Causal Chain** ($
 
 $$P(C \mid A, B) = P(C \mid B) \iff A \perp C \mid B$$
 
-The unrolled temporal state sequence $\overrightarrow{X}_0 \to \overrightarrow{X}_1 \to \dots \to \overrightarrow{X}_{t-1} \to \overrightarrow{X}_t$ forms an extended causal chain. By the d-separation theorem:
-* Conditioning on the immediate past state $\overrightarrow{X}_{t-1}$ blocks all active paths from the historical trajectory $\{\overrightarrow{X}_0, \dots, \overrightarrow{X}_{t-2}\}$ to the current state $\overrightarrow{X}_t$.
-* In other words, the immediate past state $\overrightarrow{X}_{t-1}$ **screens off** the current state $\overrightarrow{X}_t$ from all older history:
+The unrolled temporal state sequence $\overrightarrow{X}_0 \to \overrightarrow{X}_1 \to \dots \to \overrightarrow{X}\_{t-1} \to \overrightarrow{X}_t$ forms an extended causal chain. By the d-separation theorem:
+* Conditioning on the immediate past state $\overrightarrow{X}\_{t-1}$ blocks all active paths from the historical trajectory $\{\overrightarrow{X}_0, \dots, \overrightarrow{X}\_{t-2}\}$ to the current state $\overrightarrow{X}_t$.
+* In other words, the immediate past state $\overrightarrow{X}\_{t-1}$ **screens off** the current state $\overrightarrow{X}_t$ from all older history:
 
 $$\overrightarrow{X}_t \perp \\{\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_{t-2}\\} \mid \overrightarrow{X}_{t-1}$$
 
 #### Higher-Order Markov Processes
 If a physical system's dynamics require memory of multiple previous time steps, the model can be generalized to a **$k$-th Order Markov Process**, where:
 
-$$P(\overrightarrow{X}_t \mid \overrightarrow{X}_{0:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{X}_{t-1}, \overrightarrow{X}_{t-2}, \dots, \overrightarrow{X}_{t-k})$$
+$$P(\overrightarrow{X}_t \mid \overrightarrow{X}\_{0:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{X}\_{t-1}, \overrightarrow{X}\_{t-2}, \dots, \overrightarrow{X}\_{t-k})$$
 
-For instance, in a second-order Markov model ($k=2$), $P(\overrightarrow{X}_t \mid \overrightarrow{X}_{0:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{X}_{t-1}, \overrightarrow{X}_{t-2})$. Any $k$-th order discrete Markov process can be reformulated as a first-order Markov process by defining a composite state vector containing $k$ consecutive states.
+For instance, in a second-order Markov model ($k=2$), $P(\overrightarrow{X}_t \mid \overrightarrow{X}\_{0:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{X}\_{t-1}, \overrightarrow{X}\_{t-2})$. Any $k$-th order discrete Markov process can be reformulated as a first-order Markov process by defining a composite state vector containing $k$ consecutive states.
 
 ### 1.3.2 Sensor Markov Assumption
 Parallel to the transition model, an unconstrained sensor distribution conditioning on all historical states and observations would also require unbounded memory. We therefore assert the **Sensor Markov Assumption**.
