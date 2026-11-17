@@ -287,7 +287,7 @@ The table below summarizes the four primary inference queries executed over temp
 | **Filtering** | $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ | $k = t$ | Real-time monitoring, robotic localization, tracking |
 | **Prediction** | $\overrightarrow{P}(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ | $k = t + h$ ($h > 0$) | Early warning systems, weather forecasting, demand planning |
 | **Smoothing** | $\overrightarrow{P}(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ | $k < t$ ($0 \le k < t$) | Historical diagnostic auditing, trajectory reconstruction |
-| **Most Likely Explanation** | $\arg\max\limits_{\overrightarrow{x}\_{1:t}} P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ | Sequence $\overrightarrow{X}_{1:t}$ | Speech transcription, gene sequence alignment, decoding |
+| **Most Likely Explanation** | $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}~P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ | Sequence $\overrightarrow{X}_{1:t}$ | Speech transcription, gene sequence alignment, decoding |
 
 ## 2.2 Real-World Applications of Temporal Inference
 Temporal probabilistic inference provides the foundational mathematical engine across a wide spectrum of computational and data science domains where true underlying conditions cannot be directly inspected and must be inferred from sequential noisy signals.
