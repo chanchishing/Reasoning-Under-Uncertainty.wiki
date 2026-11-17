@@ -82,7 +82,7 @@ The transition model specifies the conditional probability distribution of enter
 
 $$P(\overrightarrow{X}_t \mid \overrightarrow{X}_{0:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_{t-1})$$
 
-In Module 1 (Deterministic Search and Planning), transition models determined deterministically which successor states were physically reachable by executing an action. In temporal models under uncertainty, the transition model quantifies the exact likelihood of transitioning to each candidate state, explicitly accounting for environmental stochasticity, noise, and imperfect dynamical systems.
+In Course 1 (Deterministic Search and Planning), transition models determined deterministically which successor states were physically reachable by executing an action. In temporal models under uncertainty, the transition model quantifies the exact likelihood of transitioning to each candidate state, explicitly accounting for environmental stochasticity, noise, and imperfect dynamical systems.
 
 #### 2. The Sensor Model / Observation Model ($P(\overrightarrow{E}_t \mid \overrightarrow{X}\_{0:t}, \overrightarrow{E}\_{1:t-1}) $)
 The sensor model specifies the likelihood of observing evidence $\overrightarrow{E}_t$ given the historical trajectory of all past states and past observations:
