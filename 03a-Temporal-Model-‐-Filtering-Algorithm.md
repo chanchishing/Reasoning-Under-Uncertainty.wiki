@@ -383,17 +383,18 @@ In Module 2a, the Core Bayesian Network Factorization Theorem proved that any Ba
 $$P(V_1, V_2, \dots, V_n) = \prod\limits_{i=1}^n P(V_i \mid \text{Parents}(V_i))$$
 
 For a temporal model unrolled from $t = 0$ to $t$, the set of all variables comprises the hidden states $\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_t$ and the observed evidence variables $\overrightarrow{E}_1, \overrightarrow{E}_2, \dots, \overrightarrow{E}_t$. Examining parent relationships in the DAG:
-* $\text{Parents}(\overrightarrow{X}_0) = \emptyset$ (Prior model $P(\overrightarrow{X}_0)$).
-* $\text{Parents}(\overrightarrow{X}_i) = \\{\overrightarrow{X}_{i-1}\\}$ for $i \ge 1$ (First-Order Markov Transition Model $P(\overrightarrow{X}_i \mid \overrightarrow{X}_{i-1})$).
-* $\text{Parents}(\overrightarrow{E}_i) = \\{\overrightarrow{X}_i\\}$ for $i \ge 1$ (Sensor Observation Model $P(\overrightarrow{E}_i \mid \overrightarrow{X}_i)$).
+* $\text{Parents}(\overrightarrow{X}_0) = \emptyset$ (Prior model $P(\overrightarrow{X}_0) $).
+* $\text{Parents}(\overrightarrow{X}_i) = \\{\overrightarrow{X}\_{i-1}\\}$ for $i \ge 1$ (First-Order Markov Transition Model $P(\overrightarrow{X}_i \mid \overrightarrow{X}\_{i-1}) $).
+* $\text{Parents}(\overrightarrow{E}_i) = \\{\overrightarrow{X}_i\\}$ for $i \ge 1$ (Sensor Observation Model $P(\overrightarrow{E}_i \mid \overrightarrow{X}_i) $).
 
 Thus, the full joint distribution factorizes into:
 
-$$P(\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_t, \overrightarrow{E}_1, \dots, \overrightarrow{E}_t) = P(\overrightarrow{X}_0) \prod\limits_{i=1}^t P(\overrightarrow{X}_i \mid \overrightarrow{X}_{i-1}) P(\overrightarrow{E}_i \mid \overrightarrow{X}_i)$$
+$$P(\overrightarrow{X}_0, \overrightarrow{X}_1, \dots, \overrightarrow{X}_t, \overrightarrow{E}_1, \dots, \overrightarrow{E}_t) = P(\overrightarrow{X}_0) \prod\limits_{i=1}^t \left( P(\overrightarrow{X}_i \mid \overrightarrow{X}_{i-1}) P(\overrightarrow{E}_i \mid \overrightarrow{X}_i)\right)$$
+
 
 By applying d-separation (Module 2a) to this causal chain structure:
-1. **First-Order Markov Property**: Conditioning on state $\overrightarrow{X}_{t-1}$ d-separates $\overrightarrow{X}_t$ from all past states $\overrightarrow{X}_{0:t-2}$ and past observations $\overrightarrow{E}_{1:t-1}$.
-2. **Sensor Markov Property**: Conditioning on current state $\overrightarrow{X}_t$ d-separates current observation $\overrightarrow{E}_t$ from all historical states $\overrightarrow{X}_{0:t-1}$ and past observations $\overrightarrow{E}_{1:t-1}$.
+1. **First-Order Markov Property**: Conditioning on state $\overrightarrow{X}\_{t-1}$ d-separates $\overrightarrow{X}_t$ from all past states $\overrightarrow{X}\_{0:t-2}$ and past observations $\overrightarrow{E}\_{1:t-1}$.
+2. **Sensor Markov Property**: Conditioning on current state $\overrightarrow{X}_t$ d-separates current observation $\overrightarrow{E}_t$ from all historical states $\overrightarrow{X}\_{0:t-1}$ and past observations $\overrightarrow{E}\_{1:t-1}$.
 
 ### 3.2.2 The Two-Phase Decomposition: Prediction and Update
 
