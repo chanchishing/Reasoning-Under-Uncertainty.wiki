@@ -354,10 +354,10 @@ A foundational question in algorithm design is how an agent should compute $\ove
    * **Space Complexity**: The agent must permanently retain the entire history of evidence $\overrightarrow{e}_{1:t}$ in memory, requiring $O(t)$ storage space. In systems running indefinitely (such as autonomous robotics, continuous medical telemetry, or stock market tracking), unbounded memory growth leads to inevitable system failure.
 
 2. **Online Recursive Computation (The Filtering Approach)**:
-   Instead of looking back through all raw past observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}_{t-1}$, the agent summarizes all past historical evidence into a single compact sufficient statistic: the prior belief state $\overrightarrow{B}_{t-1} = \overrightarrow{P}(\overrightarrow{X}_{t-1} \mid \overrightarrow{e}_{1:t-1})$.
-   * When a new observation $\overrightarrow{e}_t$ arrives, the agent computes $\overrightarrow{B}_t$ solely as a function of the previous belief $\overrightarrow{B}_{t-1}$ and the current evidence $\overrightarrow{e}_t$:
+   Instead of looking back through all raw past observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}\_{t-1}$, the agent summarizes all past historical evidence into a single compact sufficient statistic: the prior belief state $\overrightarrow{B}\_{t-1} = \overrightarrow{P}(\overrightarrow{X}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$.
+   * When a new observation $\overrightarrow{e}_t$ arrives, the agent computes $\overrightarrow{B}_t$ solely as a function of the previous belief $\overrightarrow{B}\_{t-1}$ and the current evidence $\overrightarrow{e}_t$:
 
-$$\overrightarrow{B}_t = \text{FORWARD}(\overrightarrow{B}_{t-1}, \overrightarrow{e}_t)$$
+$$\overrightarrow{B}_t = \text{FORWARD}(\overrightarrow{B}\_{t-1}, \overrightarrow{e}_t)$$
 
    * **Computational Time Complexity**: $O(1)$ constant time per step (independent of $t$).
    * **Space Complexity**: $O(1)$ constant space, as past raw observations can be discarded immediately after processing.
