@@ -129,8 +129,8 @@ $$P(\overrightarrow{E}_t \mid \overrightarrow{X}_{0:t}, \overrightarrow{E}_{1:t-
 
 #### Structural Independence in the Unrolled DAG
 In the unrolled Bayesian Network, directed arcs flow exclusively from the current state to the current observation ($\overrightarrow{X}_t \to \overrightarrow{E}_t$). 
-* There are no directed arcs between consecutive observations ($\overrightarrow{E}_{t-1} \not\to \overrightarrow{E}_t$).
-* Given the current hidden state $\overrightarrow{X}_t$, the evidence $\overrightarrow{E}_t$ is d-separated from all past states $\overrightarrow{X}_{0:t-1}$ and all past evidence $\overrightarrow{E}_{1:t-1}$:
+* There are no directed arcs between consecutive observations ($\overrightarrow{E}\_{t-1} \not\to \overrightarrow{E}_t$).
+* Given the current hidden state $\overrightarrow{X}_t$, the evidence $\overrightarrow{E}_t$ is d-separated from all past states $\overrightarrow{X}\_{0:t-1}$ and all past evidence $\overrightarrow{E}\_{1:t-1}$:
 
 $$\overrightarrow{E}_t \perp \\{\overrightarrow{X}_{0:t-1}, \overrightarrow{E}_{1:t-1}\\} \mid \overrightarrow{X}_t$$
 
@@ -166,10 +166,10 @@ $$P(\overrightarrow{E}_t \mid \overrightarrow{X}_t) = P(\overrightarrow{E}_{t'} 
 #### Parameter Compactness
 Stationarity ensures that regardless of the number of time steps $T$ simulated, the temporal model requires specifying only:
 1. One prior distribution over initial states: $P(\overrightarrow{X}_0)$.
-2. One fixed Conditional Probability Table (CPT) for transitions: $P(\overrightarrow{X}_t \mid \overrightarrow{X}_{t-1})$.
+2. One fixed Conditional Probability Table (CPT) for transitions: $P(\overrightarrow{X}_t \mid \overrightarrow{X}\_{t-1})$.
 3. One fixed Conditional Probability Table (CPT) for observations: $P(\overrightarrow{E}_t \mid \overrightarrow{X}_t)$.
 
-The total number of parameters remains strictly constant ($O(1)$) with respect to the length of time $T$.
+The total number of parameters remains strictly constant ($O(1) $) with respect to the length of time $T$.
 
 ## 1.4 The Umbrella Security Guard Running Example
 
