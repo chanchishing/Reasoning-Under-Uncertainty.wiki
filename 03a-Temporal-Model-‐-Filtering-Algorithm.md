@@ -440,7 +440,7 @@ In standard probability theory, any probability rule (such as Bayes' Rule or the
 
 We begin by applying Bayes' Rule to incorporate the latest observation $\overrightarrow{e}_t$.
 
-* **Mathematical Intuition (Conditional Bayes' Rule with Background Context)**:  
+**Mathematical Intuition (Conditional Bayes' Rule with Background Context)**:  
   Recall Bayes' Rule with generic variables $A$ and $B$, conditioned on an invariant background context $K$:
 
 $$P(A \mid B, K) = \dfrac{P(B \mid A, K) P(A \mid K)}{P(B \mid K)} = \alpha P(B \mid A, K) P(A \mid K)$$
@@ -480,26 +480,17 @@ $$\begin{alignat*}{4}
 && &= \alpha P(B \mid A, K) P(A \mid K) && \text{Define scalar } \alpha = \dfrac{1}{P(B \mid K)} \\
 \end{alignat*}$$
 
-  * **Interpretation for Filtering**: Because the background evidence history $K = \overrightarrow{e}_{1:t-1}$ is held constant, the denominator $P(B \mid K) = P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})$ does not depend on the target state variable $A = \overrightarrow{X}_t$. Thus, it acts as a normalizer $\alpha$, allowing us to update beliefs strictly via the product of the likelihood $P(B \mid A, K)$ and prior $P(A \mid K)$ within context $K$.
-
-
-
-
-
-
-**Mathematical Intuition**:
-Recall Bayes' Rule with generic variables $A$ and $B$, conditioned on background context $K$:
-
-$$P(A \mid B, K) = \dfrac{P(B \mid A, K) P(A \mid K)}{P(B \mid K)} = \alpha P(B \mid A, K) P(A \mid K)$$
-
-Setting $A = \overrightarrow{X}_t$, $B = \overrightarrow{e}_t$, and $K = \overrightarrow{e}_{1:t-1}$:
+Setting $A = \overrightarrow{X}_t$, $B = \overrightarrow{e}_t$, and $K = \overrightarrow{e}\_{1:t-1}$:
 
 $$\begin{alignat*}{4}
 && P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) &= \dfrac{P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})}{P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})} && \text{Apply Bayes' Rule with background } \overrightarrow{e}_{1:t-1} \\
 && &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \text{Replace denominator with normalization constant } \alpha \\
 \end{alignat*}$$
 
-where $\alpha = \dfrac{1}{P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})}$ is a scalar constant that normalizes the distribution so that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t}) = 1$.
+where $\alpha = \dfrac{1}{P(\overrightarrow{e}_t \mid \overrightarrow{e}\_{1:t-1})}$ is a scalar constant that normalizes the distribution
+
+so that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t}) = 1$.
+
 
 **Simplification via the Sensor Markov Property**:
 Now examine the term $P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1})$. 
