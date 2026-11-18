@@ -527,14 +527,17 @@ At this midpoint, we have decoupled the problem:
 
 We now derive an expression for the predicted term $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1})$ by connecting it recursively to the previous time slice $t-1$.
 
-**Step 1: Marginalization via the Law of Total Probability**
-The hidden state at the previous time slice, $\overrightarrow{X}_{t-1}$, is not directly observed. To introduce $\overrightarrow{X}_{t-1}$ into the conditioning, we marginalize (sum out) all mutually exclusive and exhaustive possible values $\overrightarrow{x}_{t-1}$ that $\overrightarrow{X}_{t-1}$ could take:
 
-$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+**Step 1: Marginalization via the Law of Total Probability**:  
+To connect the target state $\overrightarrow{X}_t$ to the previous time step, we introduce the unobserved state $\overrightarrow{X}\_{t-1}$ by considering the joint distribution of $\overrightarrow{X}_t$ and $\overrightarrow{X}\_{t-1}$ (conditioned on past history $\overrightarrow{e}\_{1:t-1}$). By the Law of Total Probability, we marginalize out (sum out) the random variable $\overrightarrow{X}\_{t-1}$ across all mutually exclusive and exhaustive states $\overrightarrow{x}\_{t-1}$ that it can take (In probability theory, any discrete random variable (such as $\overrightarrow{X}\_{t-1}$) takes on mutually exclusive and exhaustive states, e.g. Rain vs. No Rain, we can introduce and sum it out across any joint probability distribution):
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1}) = \sum\limits_{\overrightarrow{x}\_{t-1}} P(\overrightarrow{X}_t, \overrightarrow{x}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$$
+
+  * **Computer Science / Linear Algebra Intuition**: Viewing $P(\overrightarrow{X}_t, \overrightarrow{X}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$ as an $N \times N$ joint probability matrix where rows represent today's state $\overrightarrow{X}_t$ and columns represent yesterday's state $\overrightarrow{X}\_{t-1}$, marginalizing out $\overrightarrow{X}\_{t-1}$ corresponds to computing row sums across all columns (`np.sum(joint_matrix, axis=1)`). This collapses the nuisance historical dimension and leaves the 1D marginal distribution over $\overrightarrow{X}_t$.
 
 **Step 2: Factoring via the Product Rule of Probability**
 By the definition of conditional probability (the Product Rule), the joint probability of two variables $A$ and $B$ given background $K$ factors as $P(A, B \mid K) = P(A \mid B, K) P(B \mid K)$.
-Applying this to the terms inside the summation with $A = \overrightarrow{X}_t$, $B = \overrightarrow{x}_{t-1}$, and $K = \overrightarrow{e}_{1:t-1}$:
+Applying this to the terms inside the summation with $A = \overrightarrow{X}_t$, $B = \overrightarrow{x}\_{t-1}$, and $K = \overrightarrow{e}\_{1:t-1}$:
 
 $$P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
 
