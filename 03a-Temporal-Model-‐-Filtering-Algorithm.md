@@ -412,7 +412,7 @@ Once the new observation $\overrightarrow{e}_t$ is observed, the agent updates t
 
 $$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) = \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$$
 
-where $\alpha$ is a normalization constant ensuring that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t}) = 1$.
+where $\alpha$ is a normalization constant ensuring that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t}) = 1$.
 
 # 3.2.3 Formal Mathematical Derivation (Expanded Step-by-Step Proof)
 
@@ -493,7 +493,7 @@ so that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrig
 
 
 **Simplification via the Sensor Markov Property**:
-Now examine the term $P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1})$. 
+Now examine the term $P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}\_{1:t-1})$. 
 In the temporal Bayesian Network graph:
 
 ```mermaid
@@ -504,7 +504,7 @@ graph TD
 ```
 
 By the **Sensor Markov Assumption** (established in Section 1.3.2 via d-separation in causal chains), the evidence variable $\overrightarrow{E}_t$ has exactly one parent in the DAG: the current state $\overrightarrow{X}_t$. 
-Conditioning on $\overrightarrow{X}_t$ blocks all active paths from $\overrightarrow{E}_t$ to past states $\overrightarrow{X}_{0:t-1}$ and past observations $\overrightarrow{E}_{1:t-1}$. 
+Conditioning on $\overrightarrow{X}_t$ blocks all active paths from $\overrightarrow{E}_t$ to past states $\overrightarrow{X}\_{0:t-1}$ and past observations $\overrightarrow{E}\_{1:t-1}$. 
 Therefore:
 
 $$\overrightarrow{E}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_t$$
@@ -521,11 +521,11 @@ $$\begin{alignat*}{4}
 
 At this midpoint, we have decoupled the problem:
 * $P(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$ is directly obtained from the **Sensor Model** CPT.
-* $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$ is the **predicted state distribution** prior to observing $\overrightarrow{e}_t$.
+* $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1})$ is the **predicted state distribution** prior to observing $\overrightarrow{e}_t$.
 
 #### 3.2.3.3 Part II: The Prediction Step (Marginalization over Previous State)
 
-We now derive an expression for the predicted term $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$ by connecting it recursively to the previous time slice $t-1$.
+We now derive an expression for the predicted term $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1})$ by connecting it recursively to the previous time slice $t-1$.
 
 **Step 1: Marginalization via the Law of Total Probability**
 The hidden state at the previous time slice, $\overrightarrow{X}_{t-1}$, is not directly observed. To introduce $\overrightarrow{X}_{t-1}$ into the conditioning, we marginalize (sum out) all mutually exclusive and exhaustive possible values $\overrightarrow{x}_{t-1}$ that $\overrightarrow{X}_{t-1}$ could take:
