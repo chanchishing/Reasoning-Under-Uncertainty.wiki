@@ -546,7 +546,7 @@ Substituting this factorization back into the summation gives:
 $$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
 
 **Step 3: Simplification via the First-Order Markov Property**
-Consider the first factor inside the summation: $P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1})$.
+Consider the first factor inside the summation: $P(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1}, \overrightarrow{e}\_{1:t-1})$.
 In the unrolled temporal Bayesian Network:
 
 ```mermaid
@@ -555,13 +555,13 @@ graph TD
     X_prev --> X_curr[Current State X_t]
 ```
 
-The relationship forms a causal chain: $\overrightarrow{E}_{1:t-1} \to \dots \to \overrightarrow{X}_{t-1} \to \overrightarrow{X}_t$.
+The relationship forms a causal chain: $\overrightarrow{E}\_{1:t-1} \to \dots \to \overrightarrow{X}\_{t-1} \to \overrightarrow{X}_t$.
 By the **First-Order Markov Property** (d-separation in causal chains):
-Once the intermediate state $\overrightarrow{X}_{t-1} = \overrightarrow{x}_{t-1}$ is known/conditioned upon, the node $\overrightarrow{X}_{t-1}$ acts as an information shield (Markov blanket boundary) that d-separates the future state $\overrightarrow{X}_t$ from all past observations $\overrightarrow{e}_{1:t-1}$:
+Once the intermediate state $\overrightarrow{X}\_{t-1} = \overrightarrow{x}\_{t-1}$ is known/conditioned upon, the node $\overrightarrow{X}\_{t-1}$ acts as an information shield (Markov blanket boundary) that d-separates the future state $\overrightarrow{X}_t$ from all past observations $\overrightarrow{e}\_{1:t-1}$:
 
-$$\overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1}$$
+$$\overrightarrow{X}_t \perp \overrightarrow{E}\_{1:t-1} \mid \overrightarrow{X}\_{t-1}$$
 
-Consequently, historical evidence $\overrightarrow{e}_{1:t-1}$ provides zero additional information about $\overrightarrow{X}_t$ once $\overrightarrow{x}_{t-1}$ is given:
+Consequently, historical evidence $\overrightarrow{e}\_{1:t-1}$ provides zero additional information about $\overrightarrow{X}_t$ once $\overrightarrow{x}\_{t-1}$ is given:
 
 $$P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) = P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1})$$
 
