@@ -783,103 +783,40 @@ $$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1}) = \s
     3. The current sensor observation vector $\overrightarrow{e}_t$ and resulting likelihood vector of length $N$ ($\mathcal{O}(N)$ space).
   * Critically, the past observation history $\overrightarrow{e}\_{1:t-1}$ does **not** need to be retained in memory. The belief state vector $\overrightarrow{B}\_{t-1}$ acts as a sufficient statistic summarizing all informative history from time $0$ to $t-1$. Thus, dynamic auxiliary memory is strictly $\mathcal{O}(|X|)$, achieving $\mathcal{O}(1)$ memory growth with respect to time horizon $t$.
 
-### 4.1.2 Vectorized Matrix Formulation: The Forward Equation
-
-In modern scientific computing libraries (such as NumPy or PyTorch), the recursive filtering algorithm is executed using vectorized tensor operations. This avoids explicit Python loops over states and leverages hardware acceleration (SIMD instructions and GPU parallelism).
-
-Let the state space consist of $N$ discrete values $\text{States} = \{s_1, s_2, \dots, s_N\}$. We define:
-* **Belief State Vector ($\overrightarrow{b}_t \in \mathbb{R}^{N \times 1}$)**:
-  $$\overrightarrow{b}_t = \begin{pmatrix} P(\overrightarrow{X}_t = s_1 \mid \overrightarrow{e}_{1:t}) \\ P(\overrightarrow{X}_t = s_2 \mid \overrightarrow{e}_{1:t}) \\ \vdots \\ P(\overrightarrow{X}_t = s_N \mid \overrightarrow{e}_{1:t}) \end{pmatrix}$$
-* **Transition Matrix ($T \in \mathbb{R}^{N \times N}$)**:
-  Where row $i$, column $j$ contains the transition probability from state $s_j$ to state $s_i$:
-  $$T_{ij} = P(\overrightarrow{X}_t = s_i \mid \overrightarrow{X}_{t-1} = s_j)$$
-  $$\begin{alignat*}{4}
-  && T &= \begin{pmatrix} 
-  P(s_1 \mid s_1) & P(s_1 \mid s_2) & \dots & P(s_1 \mid s_N) \\
-  P(s_2 \mid s_1) & P(s_2 \mid s_2) & \dots & P(s_2 \mid s_N) \\
-  \vdots & \vdots & \ddots & \vdots \\
-  P(s_N \mid s_1) & P(s_N \mid s_2) & \dots & P(s_N \mid s_N)
-  \end{pmatrix} && \text{Column-stochastic matrix where } \sum\limits_{i=1}^N T_{ij} = 1 \\
-  \end{alignat*}$$
-* **Sensor Observation Matrix ($O_t \in \mathbb{R}^{N \times N}$)**:
-  A diagonal matrix populated with the likelihood of observing current evidence $\overrightarrow{e}_t$ given each underlying state $s_i$:
-  $$\begin{alignat*}{4}
-  && O_t &= \text{diag}\left( P(\overrightarrow{e}_t \mid \overrightarrow{X}_t = s_1), P(\overrightarrow{e}_t \mid \overrightarrow{X}_t = s_2), \dots, P(\overrightarrow{e}_t \mid \overrightarrow{X}_t = s_N) \right) && \\
-  && &= \begin{pmatrix} 
-  P(\overrightarrow{e}_t \mid s_1) & 0 & \dots & 0 \\
-  0 & P(\overrightarrow{e}_t \mid s_2) & \dots & 0 \\
-  \vdots & \vdots & \ddots & \vdots \\
-  0 & 0 & \dots & P(\overrightarrow{e}_t \mid s_N)
-  \end{pmatrix} && \\
-  \end{alignat*}$$
-
-Under this linear algebraic formulation, the two phases of filtering unify into an elegant matrix-vector product:
-
-1. **Prediction Step**:
-   $$\overrightarrow{b}_{t \mid t-1} = T \overrightarrow{b}_{t-1}$$
-2. **Update Step**:
-   $$\overrightarrow{b}_t = \alpha O_t \overrightarrow{b}_{t \mid t-1} = \alpha O_t T \overrightarrow{b}_{t-1}$$
-
-where $\alpha = \dfrac{1}{\mathbf{1}^T (O_t T \overrightarrow{b}_{t-1})}$ is the scalar normalization factor (with $\mathbf{1}$ denoting a column vector of ones, such that $\mathbf{1}^T \overrightarrow{v} = \sum\limits_{i=1}^N v_i$).
-
-```python
-# NumPy Vectorized Implementation of a Single Filtering Step
-import numpy as np
-
-def filtering_step(b_prev: np.ndarray, T: np.ndarray, obs_likelihood: np.ndarray) -> np.ndarray:
-    """
-    Executes one recursive step of forward filtering.
-    
-    Parameters:
-        b_prev: np.ndarray of shape (N, 1), belief state at time t-1
-        T: np.ndarray of shape (N, N), column-stochastic transition matrix
-        obs_likelihood: np.ndarray of shape (N, 1), P(e_t | X_t = s_i)
-        
-    Returns:
-        b_curr: np.ndarray of shape (N, 1), updated belief state at time t
-    """
-    # Phase 1: Prediction (Matrix-Vector Multiplication)
-    b_pred = np.dot(T, b_prev)
-    
-    # Phase 2: Update (Element-wise Hadamard product with sensor likelihood)
-    b_unnormalized = obs_likelihood * b_pred
-    
-    # Normalization
-    alpha = 1.0 / np.sum(b_unnormalized)
-    b_curr = alpha * b_unnormalized
-    
-    return b_curr
-```
-
 ## 4.2 Summary Matrix of Temporal Probabilistic Formulas
 
 To serve as a comprehensive reference, the following table summarizes the fundamental definitions, target inference queries, mathematical formulations, and algorithmic mechanics across all temporal reasoning tasks introduced in Modules 3a:
 
 | Dimension / Task | Mathematical Query Form | Primary Operational Mechanism | Temporal Horizon Relationship |
 | :--- | :--- | :--- | :--- |
-| **First-Order Markov Transition Model** | $P(\overrightarrow{X}_t \mid \overrightarrow{X}_{t-1})$ | Encodes temporal physics/dynamics; d-separates current state from past history | $\overrightarrow{X}_{t-1} \to \overrightarrow{X}_t$ |
+| **First-Order Markov Transition Model** | $P(\overrightarrow{X}_t \mid \overrightarrow{X}\_{t-1})$ | Encodes temporal physics/dynamics; d-separates current state from past history | $\overrightarrow{X}_{t-1} \to \overrightarrow{X}_t$ |
 | **Sensor Observation Model** | $P(\overrightarrow{E}_t \mid \overrightarrow{X}_t)$ | Encodes sensor noise and diagnostic likelihood; d-separates observation from past states | $\overrightarrow{X}_t \to \overrightarrow{E}_t$ |
-| **Filtering (Tracking)** | $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$ | Two-phase recursive cycle: Prediction (marginalization) followed by Update (Bayes' Rule) | Present state ($k = t$) given past and present evidence |
-| **Prediction (Forecasting)** | $\overrightarrow{P}(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t}), h > 0$ | Repeated multiplication by transition matrix $T^h$; decays toward stationary distribution $\overrightarrow{\pi}_\infty$ | Future state ($k > t$) without subsequent evidence |
-| **Smoothing (Hindsight)** | $\overrightarrow{P}(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}), k < t$ | Forward-Backward algorithm combining forward filtering pass with backward evidence message pass | Past state ($k < t$) conditioned on future evidence |
-| **Most Likely Explanation** | $\arg\max\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$ | Dynamic programming via Viterbi algorithm to decode the optimal state sequence path | Sequence decoding over entire trajectory ($1 \le k \le t$) |
+| **Filtering (Tracking)** | $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ | Two-phase recursive cycle: Prediction (marginalization) followed by Update (Bayes' Rule) | Present state ($k = t$) given past and present evidence |
+| **Prediction (Forecasting)** | $\overrightarrow{P}(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t}), h > 0$ | Repeated multiplication by transition matrix $T^h$; decays toward stationary distribution $\overrightarrow{\pi}_\infty$ | Future state ($k > t$) without subsequent evidence |
+| **Smoothing (Hindsight)** | $\overrightarrow{P}(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t}), k < t$ | Forward-Backward algorithm combining forward filtering pass with backward evidence message pass | Past state ($k < t$) conditioned on future evidence |
+| **Most Likely Explanation** | $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}~P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ | Dynamic programming via Viterbi algorithm to decode the optimal state sequence path | Sequence decoding over entire trajectory ($1 \le k \le t$) |
 
 ### 4.2.1 Core Formula Reference Sheet
 
 * **Full Joint Distribution Factorization**:
-  $$P(\overrightarrow{X}_0, \dots, \overrightarrow{X}_t, \overrightarrow{E}_1, \dots, \overrightarrow{E}_t) = P(\overrightarrow{X}_0) \prod\limits_{i=1}^t \left( P(\overrightarrow{X}_i \mid \overrightarrow{X}_{i-1}) P(\overrightarrow{E}_i \mid \overrightarrow{X}_i) \right)$$
+
+$$P(\overrightarrow{X}_0, \dots, \overrightarrow{X}_t, \overrightarrow{E}_1, \dots, \overrightarrow{E}_t) = P(\overrightarrow{X}_0) \prod\limits_{i=1}^t \left( P(\overrightarrow{X}_i \mid \overrightarrow{X}\_{i-1}) P(\overrightarrow{E}_i \mid \overrightarrow{X}_i) \right)$$
 
 * **Prediction Phase (Marginalization / Total Probability)**:
-  $$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} \left( \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) \right)$$
+
+$$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1}) = \sum\limits_{\overrightarrow{x}\_{t-1}} \left( \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1}) P(\overrightarrow{x}\_{t-1} \mid \overrightarrow{e}\_{1:t-1}) \right)$$
 
 * **Update Phase (Bayes' Rule conditioning on evidence $\overrightarrow{e}_t$)**:
-  $$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = \alpha \overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \circ \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1})$$
+
+$$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t}) = \alpha \overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \circ \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1})$$
 
 * **Unified Recursive Master Filtering Equation**:
-  $$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = \alpha \overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \circ \left( \sum\limits_{\overrightarrow{x}_{t-1}} \left( \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) \right) \right)$$
+
+$$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t}) = \alpha \overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \circ \left( \sum\limits_{\overrightarrow{x}\_{t-1}} \left( \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1}) P(\overrightarrow{x}\_{t-1} \mid \overrightarrow{e}\_{1:t-1}) \right) \right)$$
 
 * **Scalar Normalization Constant $\alpha$**:
-  $$\alpha = \dfrac{1}{\sum\limits_{\overrightarrow{x}_t} \left( P(\overrightarrow{e}_t \mid \overrightarrow{x}_t) P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t-1}) \right)} = \dfrac{1}{P(\overrightarrow{e}_t \mid \overrightarrow{e}_{1:t-1})}$$
+
+$$\alpha = \dfrac{1}{\sum\limits_{\overrightarrow{x}_t} \left( P(\overrightarrow{e}_t \mid \overrightarrow{x}_t) P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t-1}) \right)} = \dfrac{1}{P(\overrightarrow{e}_t \mid \overrightarrow{e}\_{1:t-1})}$$
 
 
 
