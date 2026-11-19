@@ -543,7 +543,8 @@ $$P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-
 
 Substituting this factorization back into the summation gives:
 
-$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) = \sum\limits_{\overrightarrow{x}_{t-1}} \left( P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) \right)$$
+
 
 **Step 3: Simplification via the First-Order Markov Property**
 Consider the first factor inside the summation: $P(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1}, \overrightarrow{e}\_{1:t-1})$.
@@ -568,12 +569,13 @@ $$P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-
 Substituting this simplification into the summation completes the derivation of the **Phase 1 Prediction Equation**:
 
 $$\begin{alignat*}{4}
-&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) &= \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ (First-Order Markov Property)} \\
+&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) &= \sum\limits_{\overrightarrow{x}_{t-1}} \left( P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) \right) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ (First-Order Markov Property)} \\
 \end{alignat*}$$
 
+
 Notice the fundamental recursive breakthrough:
-* $P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1})$ is the static transition probability given by the **State Transition Model**.
-* $P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$ is precisely the **belief state at time $t-1$** ($\overrightarrow{B}_{t-1}$), which was already computed at the end of the previous time slice!
+* $P(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1})$ is the static transition probability given by the **State Transition Model**.
+* $P(\overrightarrow{x}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$ is precisely the **belief state at time $t-1$** ($\overrightarrow{B}\_{t-1} $), which was already computed at the end of the previous time slice!
 
 #### 3.2.3.4 Part III: Complete End-to-End Derivation Alignment
 
