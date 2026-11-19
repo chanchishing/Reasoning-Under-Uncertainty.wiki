@@ -596,20 +596,29 @@ This algebraic identity proves why filtering can run continuously in an online s
 
 ```mermaid
 graph TD
-    B_prev[Prior Belief B_t-1: P X_t-1 | e_1:t-1] --> Predict[Prediction Phase: Sum over x_t-1 of P X_t | x_t-1 * B_t-1]
-    Predict --> P_pred[Predicted State: P X_t | e_1:t-1]
-    P_pred --> Update[Update Phase: Multiply by Sensor Likelihood P e_t | X_t]
-    E_curr[Current Observation e_t] --> Update
-    Update --> Norm[Normalize with alpha]
-    Norm --> B_curr[New Belief B_t: P X_t | e_1:t]
+    B_prev["Previous Belief State B_(t-1): P(X_(t-1) | e_(1:t-1))"] --> Pred["Phase 1: Prediction<br/>P(X_t | e_(1:t-1)) = &sum; P(X_t | x_(t-1)) &middot; P(x_(t-1) | e_(1:t-1))"]
+    Trans["Stationary Transition Model:<br/>P(X_t | X_(t-1))"] --> Pred
+    Pred --> Update["Phase 2: Update (Bayes' Rule)<br/>P(X_t | e_(1:t)) &prop; P(e_t | X_t) &middot; P(X_t | e_(1:t-1))"]
+    Obs["Current Evidence e_t:<br/>Likelihood P(e_t | X_t)"] --> Update
+    Update --> Norm["Normalization &alpha;:<br/>&alpha; = 1 / &sum; P(e_t | x_t) &middot; P(x_t | e_(1:t-1))"]
+    Norm --> B_curr["Updated Current Belief State B_t:<br/>P(X_t | e_(1:t))"]
+
+    classDef state fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef process fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef obs fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+
+    class B_prev,B_curr state;
+    class Pred,Update,Norm process;
+    class Trans,Obs obs;
 ```
 
+
 At every discrete step $t$:
-1. **Input**: A static vector of length $|X|$, representing $\overrightarrow{B}_{t-1} = P(\overrightarrow{X}_{t-1} \mid \overrightarrow{e}_{1:t-1})$, and the single new observation $\overrightarrow{e}_t$.
-2. **Matrix-Vector Multiplication (Prediction)**: We project $\overrightarrow{B}_{t-1}$ forward through the transition matrix $T$ where $T_{ij} = P(X_t = j \mid X_{t-1} = i)$.
-3. **Element-wise Product (Update)**: We perform an element-wise (Hadamard) product between the predicted vector and the sensor likelihood column vector $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$.
+1. **Input**: A static vector of length $|X|$, representing $\overrightarrow{B}\_{t-1} = P(\overrightarrow{X}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$, and the single new observation $\overrightarrow{e}_t$.
+2. **Matrix-Vector Multiplication (Prediction)**: We project $\overrightarrow{B}\_{t-1}$ forward through the transition matrix $T$ where $T\_{ij} = P(X_t = j \mid X\_{t-1} = i)$.
+3. **Element-wise Product (Update)**: We perform an element-wise (Hadamard) product between the predicted vector and the sensor likelihood column vector $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}\_t)$.
 4. **Normalization**: We divide by the sum of vector elements to obtain a valid probability distribution.
-5. **Output**: The new belief state vector $\overrightarrow{B}_t$, while all older raw observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}_{t-1}$ are safely discarded from memory.
+5. **Output**: The new belief state vector $\overrightarrow{B}_t$, while all older raw observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}\_{t-1}$ are safely discarded from memory.
 
 
 
