@@ -590,28 +590,13 @@ $$\begin{alignat*}{4}
 && &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ by First-Order Markov Property} \\
 \end{alignat*}$$
 
-#### 3.2.3.5 The Recursive Engine and Computational Insight
+In this expression:
+* $P(\overrightarrow{x}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$ is the known scalar entry from the last belief state $\overrightarrow{B}\_{t-1}$.
+* $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1})$ is the row of the transition model corresponding to previous state $\overrightarrow{x}\_{t-1}$.
+* $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$ is the likelihood vector obtained from the sensor model given current evidence $\overrightarrow{e}_t$.
+* $\alpha = \dfrac{1}{\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{e}_t \mid \overrightarrow{x}_t) P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t-1})}$ is the normalization constant.
 
 This algebraic identity proves why filtering can run continuously in an online stream without growing in memory or execution time:
-
-```mermaid
-graph TD
-    B_prev["Previous Belief State B_(t-1): P(X_(t-1) | e_(1:t-1))"] --> Pred["Phase 1: Prediction<br/>P(X_t | e_(1:t-1)) = &sum; P(X_t | x_(t-1)) &middot; P(x_(t-1) | e_(1:t-1))"]
-    Trans["Stationary Transition Model:<br/>P(X_t | X_(t-1))"] --> Pred
-    Pred --> Update["Phase 2: Update (Bayes' Rule)<br/>P(X_t | e_(1:t)) &prop; P(e_t | X_t) &middot; P(X_t | e_(1:t-1))"]
-    Obs["Current Evidence e_t:<br/>Likelihood P(e_t | X_t)"] --> Update
-    Update --> Norm["Normalization &alpha;:<br/>&alpha; = 1 / &sum; P(e_t | x_t) &middot; P(x_t | e_(1:t-1))"]
-    Norm --> B_curr["Updated Current Belief State B_t:<br/>P(X_t | e_(1:t))"]
-
-    classDef state fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-    classDef process fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef obs fill:#fff3e0,stroke:#e65100,stroke-width:2px;
-
-    class B_prev,B_curr state;
-    class Pred,Update,Norm process;
-    class Trans,Obs obs;
-```
-
 
 At every discrete step $t$:
 1. **Input**: A static vector of length $|X|$, representing $\overrightarrow{B}\_{t-1} = P(\overrightarrow{X}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$, and the single new observation $\overrightarrow{e}_t$.
@@ -619,18 +604,6 @@ At every discrete step $t$:
 3. **Element-wise Product (Update)**: We perform an element-wise (Hadamard) product between the predicted vector and the sensor likelihood column vector $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}\_t)$.
 4. **Normalization**: We divide by the sum of vector elements to obtain a valid probability distribution.
 5. **Output**: The new belief state vector $\overrightarrow{B}_t$, while all older raw observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}\_{t-1}$ are safely discarded from memory.
-
-### 3.2.4 The Unified Filtering Master Equation
-
-Combining Phase 1 and Phase 2 yields the standard recursive filtering equation:
-
-$$\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = \alpha \overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} \overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$$
-
-In this expression:
-* $P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1})$ is the known scalar entry from yesterday's belief state $\overrightarrow{B}_{t-1}$.
-* $\overrightarrow{P}(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1})$ is the row of the transition model corresponding to previous state $\overrightarrow{x}_{t-1}$.
-* $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}_t)$ is the likelihood vector obtained from the sensor model given current evidence $\overrightarrow{e}_t$.
-* $\alpha = \dfrac{1}{\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{e}_t \mid \overrightarrow{x}_t) P(\overrightarrow{x}_t \mid \overrightarrow{e}_{1:t-1})}$ is the normalization constant.
 
 ## 3.3 Step-by-Step Numerical Walkthrough (Umbrella World)
 
