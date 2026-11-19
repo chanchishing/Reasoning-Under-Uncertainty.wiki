@@ -414,7 +414,7 @@ $$P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_t
 
 where $\alpha$ is a normalization constant ensuring that $\sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t}) = 1$.
 
-# 3.2.3 Formal Mathematical Derivation (Expanded Step-by-Step Proof)
+### 3.2.3 Formal Mathematical Derivation (Expanded Step-by-Step Proof)
 
 The recursive filtering equation is the computational engine of temporal probabilistic reasoning. This section provides an expanded, step-by-step mathematical proof demonstrating how the master equation is derived directly from the axioms of probability theory, Bayes' Rule, and the conditional independence properties of the unrolled Bayesian Network.
 
@@ -619,28 +619,6 @@ At every discrete step $t$:
 3. **Element-wise Product (Update)**: We perform an element-wise (Hadamard) product between the predicted vector and the sensor likelihood column vector $\overrightarrow{P}(\overrightarrow{e}_t \mid \overrightarrow{X}\_t)$.
 4. **Normalization**: We divide by the sum of vector elements to obtain a valid probability distribution.
 5. **Output**: The new belief state vector $\overrightarrow{B}_t$, while all older raw observations $\overrightarrow{e}_1, \dots, \overrightarrow{e}\_{t-1}$ are safely discarded from memory.
-
-
-
-
-
-
-### 3.2.3 Formal Mathematical Derivation
-
-Here is the complete step-by-step derivation deriving the master filtering equation from the basic laws of probability and Bayes Net independence properties:
-
-$$\begin{alignat*}{4}
-&& P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t}) &= P(\overrightarrow{X}_t \mid \overrightarrow{e}_t, \overrightarrow{e}_{1:t-1}) && \text{Partition evidence vector into current } \overrightarrow{e}_t \text{ and past } \overrightarrow{e}_{1:t-1} \\
-&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Bayes' Rule conditioning on } \overrightarrow{e}_t \text{ with background } \overrightarrow{e}_{1:t-1} \\
-&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{E}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_t \text{ by Sensor Markov Property} \\
-&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t, \overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Marginalize over previous hidden state } \overrightarrow{X}_{t-1} \\
-&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}, \overrightarrow{e}_{1:t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \text{Apply Product Rule of Probability to joint term} \\
-&& &= \alpha P(\overrightarrow{e}_t \mid \overrightarrow{X}_t) \sum\limits_{\overrightarrow{x}_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}_{t-1}) P(\overrightarrow{x}_{t-1} \mid \overrightarrow{e}_{1:t-1}) && \because \overrightarrow{X}_t \perp \overrightarrow{E}_{1:t-1} \mid \overrightarrow{X}_{t-1} \text{ by First-Order Markov Property} \\
-\end{alignat*}$$
-
-
-
-
 
 ### 3.2.4 The Unified Filtering Master Equation
 
