@@ -72,30 +72,30 @@ graph TD
 ```
 
 ### 1.2.2 Filtering: Tracking the Present ($k = t$)
-* **Target Query Form**: $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$
+* **Target Query Form**: $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$
 * **Temporal Horizon**: The query variable $\overrightarrow{X}_t$ exactly coincides with the most recent observation $\overrightarrow{e}_t$.
 * **Operational Objective**: To maintain an accurate, online belief distribution over the system's current physical state by recursively integrating the latest observation while discarding historical raw sensor data.
 * **Algorithmic Role**: Serves as the recursive foundation for both prediction and smoothing. The belief state $\overrightarrow{B}_t$ produced by filtering acts as the initial starting state for forward prediction and supplies the forward message pass in smoothing.
 
 ### 1.2.3 Prediction: Forecasting the Future ($k = t + h, h > 0$)
-* **Target Query Form**: $P(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t})$ where $h \ge 1$
-* **Temporal Horizon**: The query state $\overrightarrow{X}_{t+h}$ lies $h$ discrete time steps ahead of the latest observed evidence $\overrightarrow{e}_t$.
+* **Target Query Form**: $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ where $h \ge 1$
+* **Temporal Horizon**: The query state $\overrightarrow{X}\_{t+h}$ lies $h$ discrete time steps ahead of the latest observed evidence $\overrightarrow{e}_t$.
 * **Operational Objective**: To project the system's state distribution into the future in the absence of upcoming sensor telemetry.
-* **Algorithmic Mechanism**: Because no observations exist for time steps $t+1$ through $t+h$, prediction repeatedly applies the state transition model $P(\overrightarrow{X}_{i} \mid \overrightarrow{X}_{i-1})$ via marginalization. Prediction is mathematically equivalent to filtering without performing an update step.
-* **Information Decay**: With each additional forward step $h$, the conditioning influence of past evidence $\overrightarrow{e}_{1:t}$ attenuates due to transition noise. As $h \to \infty$, the predictive distribution asymptotically converges to the stationary distribution $\overrightarrow{\pi}_\infty$ of the underlying Markov process.
+* **Algorithmic Mechanism**: Because no observations exist for time steps $t+1$ through $t+h$, prediction repeatedly applies the state transition model $P(\overrightarrow{X}_{i} \mid \overrightarrow{X}\_{i-1})$ via marginalization. Prediction is mathematically equivalent to filtering without performing an update step.
+* **Information Decay**: With each additional forward step $h$, the conditioning influence of past evidence $\overrightarrow{e}\_{1:t}$ attenuates due to transition noise. As $h \to \infty$, the predictive distribution asymptotically converges to the stationary distribution $\overrightarrow{\pi}_\infty$ of the underlying Markov process.
 
 ### 1.2.4 Smoothing: Hindsight over the Past ($k < t$)
-* **Target Query Form**: $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t})$ where $0 \le k < t$
+* **Target Query Form**: $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ where $0 \le k < t$
 * **Temporal Horizon**: The query state $\overrightarrow{X}_k$ represents a historical event that occurred prior to the evidence horizon $t$.
 * **Operational Objective**: To reconstruct historical states with greater accuracy and lower variance than was attainable at the moment $k$ when the event originally transpired.
-* **Algorithmic Mechanism**: Smoothing partitions the total evidence $\overrightarrow{e}_{1:t}$ around time slice $k$ into two components:
-  1. Past and concurrent evidence $\overrightarrow{e}_{1:k}$, processed via the standard forward filtering algorithm to yield the forward message $\overrightarrow{f}_{1:k}$.
-  2. Future evidence $\overrightarrow{e}_{k+1:t}$, processed backward in time from horizon $t$ down to $k$ to yield the backward message $\overrightarrow{b}_{k+1:t}$.
-* Pointwise fusion of the forward and backward messages computes the smoothed posterior $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) = \alpha \overrightarrow{f}_{1:k} \circ \overrightarrow{b}_{k+1:t}$.
+* **Algorithmic Mechanism**: Smoothing partitions the total evidence $\overrightarrow{e}\_{1:t}$ around time slice $k$ into two components:
+  1. Past and concurrent evidence $\overrightarrow{e}\_{1:k}$, processed via the standard forward filtering algorithm to yield the forward message $\overrightarrow{f}\_{1:k}$.
+  2. Future evidence $\overrightarrow{e}\_{k+1:t}$, processed backward in time from horizon $t$ down to $k$ to yield the backward message $\overrightarrow{b}\_{k+1:t}$.
+* Pointwise fusion of the forward and backward messages computes the smoothed posterior $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t}) = \alpha \overrightarrow{f}\_{1:k} \circ \overrightarrow{b}\_{k+1:t}$.
 
 ### 1.2.5 Most Likely Explanation: Decoding State Sequences ($k = 1:t$)
-* **Target Query Form**: $\operatorname{argmax}\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$
-* **Operational Objective**: Rather than computing isolated marginal probabilities $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t})$ independently for each individual time step, the Most Likely Explanation task identifies the globally optimal, joint state trajectory $\overrightarrow{x}_{1:t}^* = (\overrightarrow{x}_1^*, \dots, \overrightarrow{x}_t^*)$ that maximizes the joint posterior probability given all observed evidence.
+* **Target Query Form**: $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}~P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$
+* **Operational Objective**: Rather than computing isolated marginal probabilities $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ independently for each individual time step, the Most Likely Explanation task identifies the globally optimal, joint state trajectory $\overrightarrow{x}\_{1:t}^{\*} = (\overrightarrow{x}_1^{\*}, \dots, \overrightarrow{x}_t^{\*})$ that maximizes the joint posterior probability given all observed evidence.
 * **Algorithmic Distinction**: Solved via the **Viterbi Algorithm** (Module 3c), which replaces the summation (marginalization) operators in forward filtering with maximization operators.
 
 ### 1.2.6 Comparative Taxonomy Matrix
