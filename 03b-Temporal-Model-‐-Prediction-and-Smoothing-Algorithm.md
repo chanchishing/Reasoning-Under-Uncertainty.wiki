@@ -487,17 +487,20 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 #### Proof of Conditional Independence via d-Separation
-Consider the unrolled temporal Bayesian Network graph. All paths connecting any future evidence node in $\overrightarrow{E}_{k+1:t}$ to any past evidence node in $\overrightarrow{E}_{1:k}$ must pass through the state chain:
-$$\overrightarrow{E}_{1:k} \leftarrow \cdots \leftarrow \overrightarrow{X}_{k-1} \leftarrow \overrightarrow{X}_k \rightarrow \overrightarrow{X}_{k+1} \rightarrow \cdots \rightarrow \overrightarrow{E}_{k+1:t}$$
+Consider the unrolled temporal Bayesian Network graph. All paths connecting any future evidence node in $\overrightarrow{E}\_{k+1:t}$ to any past evidence node in $\overrightarrow{E}\_{1:k}$ must pass through the state chain:
+
+$$\overrightarrow{E}\_{1:k} \leftarrow \cdots \leftarrow \overrightarrow{X}\_{k-1} \leftarrow \overrightarrow{X}_k \rightarrow \overrightarrow{X}\_{k+1} \rightarrow \cdots \rightarrow \overrightarrow{E}\_{k+1:t}$$
+
 This constitutes a causal chain with intermediate state node $\overrightarrow{X}_k$. By the **d-separation theorem**:
 * Conditioning on the intermediate node $\overrightarrow{X}_k$ blocks the causal path between past nodes and future nodes.
 * No collider structures ($A \rightarrow C \leftarrow B$) exist along the state backbone without conditioning on an unobserved downstream descendant that would reopen paths between past and future evidence.
 * Therefore, the hidden state $\overrightarrow{X}_k$ forms an information boundary (Markov blanket shield) between past and future:
+
 $$\overrightarrow{E}_{k+1:t} \perp \overrightarrow{E}_{1:k} \mid \overrightarrow{X}_k \implies P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k, \overrightarrow{e}_{1:k}) = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$$
 
 This proves that the joint posterior factors into the exact product of two decoupled messages:
-1. $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k})$: The **Forward Message** ($\overrightarrow{f}_{1:k}$), representing what is known about $\overrightarrow{X}_k$ from past and present evidence.
-2. $P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$: The **Backward Message** ($\overrightarrow{b}_{k+1:t}$), quantifying how well candidate assignments to $\overrightarrow{X}_k$ explain subsequent future evidence.
+1. $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:k})$: The **Forward Message** ($\overrightarrow{f}\_{1:k}$), representing what is known about $\overrightarrow{X}_k$ from past and present evidence.
+2. $P(\overrightarrow{e}\_{k+1:t} \mid \overrightarrow{X}_k)$: The **Backward Message** ($\overrightarrow{b}\_{k+1:t}$), quantifying how well candidate assignments to $\overrightarrow{X}_k$ explain subsequent future evidence.
 
 ## 3.3 The Backward Message ($\overrightarrow{b}_{k+1:t}$)
 
