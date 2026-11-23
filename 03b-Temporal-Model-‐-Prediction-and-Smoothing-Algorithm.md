@@ -291,7 +291,12 @@ $$\lim\limits_{k \to \infty} \overrightarrow{T}^k = \begin{bmatrix}
 Every row of the limiting transition matrix becomes identical to the stationary distribution vector $\overrightarrow{\pi}_\infty$.
 
 Therefore, regardless of how strong or definitive the historical evidence $\overrightarrow{e}_{1:t}$ was at time $t$:
-$$\lim\limits_{k \to \infty} P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t}) = \lim\limits_{k \to \infty} \left( \overrightarrow{B}_t \overrightarrow{T}^k \right) = \overrightarrow{B}_t \begin{bmatrix} \overrightarrow{\pi}_\infty \\ \vdots \\ \overrightarrow{\pi}_\infty \end{bmatrix} = \left( \sum\limits_{i} B_{t,i} \right) \overrightarrow{\pi}_\infty = \overrightarrow{\pi}_\infty$$
+
+$$\lim\limits_{k \to \infty} P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t}) = \lim\limits_{k \to \infty} \left( \overrightarrow{B}_t \overrightarrow{T}^k \right) = \overrightarrow{B}_t \begin{bmatrix} 
+                                                                         \overrightarrow{\pi}_\infty \\
+                                                                         \vdots \\ 
+                                                                         \overrightarrow{\pi}_\infty 
+                                                                         \end{bmatrix} = \left( \sum\limits_{i} B_{t,i} \right) \overrightarrow{\pi}_\infty = \overrightarrow{\pi}_\infty$$
 
 **Takeaway**: In the distant future ($k \to \infty$), historical observations carry zero predictive power. The best possible prediction reverts entirely to the unconditioned climatological prior of the environment.
 
