@@ -209,14 +209,17 @@ Here, $P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t})$ is precisely the 
 
 ### 2.2.2 Multi-Step State Projection Problem Formulation
 To generalize to an arbitrary future horizon $k > 1$, we formulate the multi-step prediction task as computing:
-$$P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{e}_{1:t})$$
-recursively from the intermediate predictive distribution at horizon $k$, namely $P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t})$.
+
+$$P(\overrightarrow{X}\_{t+k+1} \mid \overrightarrow{e}\_{1:t})$$
+
+recursively from the intermediate predictive distribution at horizon $k$, namely $P(\overrightarrow{X}\_{t+k} \mid \overrightarrow{e}\_{1:t})$.
 
 ### 2.2.3 Bayes Net d-Separation Proof of the Multi-Step State Recursion
 While the lecture introduces the multi-step recursion directly, we can ground it rigorously in the unrolled Bayesian Network DAG structure established in Module 3a.
 
 Consider the causal chain unrolled past the evidence horizon $t$:
-$$\overrightarrow{E}_{1:t} \dots \longrightarrow \overrightarrow{X}_t \longrightarrow \overrightarrow{X}_{t+1} \longrightarrow \dots \longrightarrow \overrightarrow{X}_{t+k} \longrightarrow \overrightarrow{X}_{t+k+1}$$
+
+$$\overrightarrow{E}\_{1:t} \dots \longrightarrow \overrightarrow{X}_t \longrightarrow \overrightarrow{X}\_{t+1} \longrightarrow \dots \longrightarrow \overrightarrow{X}\_{t+k} \longrightarrow \overrightarrow{X}\_{t+k+1}$$
 
 ```mermaid
 graph TD
@@ -240,11 +243,15 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 **Bayes Net Justification of Step 3**:
-In the unrolled Bayesian Network, the intermediate state node $\overrightarrow{X}_{t+k}$ lies directly on the active directed path between the historical evidence variables $\overrightarrow{E}_{1:t}$ and the target state $\overrightarrow{X}_{t+k+1}$. Conditioning on $\overrightarrow{X}_{t+k}$ blocks this causal path. By the d-separation theorem, $\overrightarrow{X}_{t+k+1}$ is conditionally independent of all historical evidence $\overrightarrow{E}_{1:t}$ given the intermediate state:
-$$\overrightarrow{X}_{t+k+1} \perp \overrightarrow{E}_{1:t} \mid \overrightarrow{X}_{t+k}$$
+In the unrolled Bayesian Network, the intermediate state node $\overrightarrow{X}_{t+k}$ lies directly on the active directed path between the historical evidence variables $\overrightarrow{E}\_{1:t}$ and the target state $\overrightarrow{X}\_{t+k+1}$. Conditioning on $\overrightarrow{X}\_{t+k}$ blocks this causal path. By the d-separation theorem, $\overrightarrow{X}\_{t+k+1}$ is conditionally independent of all historical evidence $\overrightarrow{E}\_{1:t}$ given the intermediate state:
+
+$$\overrightarrow{X}\_{t+k+1} \perp \overrightarrow{E}\_{1:t} \mid \overrightarrow{X}\_{t+k}$$
+
 Consequently:
-$$P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k}, \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k})$$
-This simplifies the conditional distribution into the stationary state transition probability $P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k})$, proving the master prediction recursion.
+
+$$P(\overrightarrow{X}\_{t+k+1} \mid \overrightarrow{x}\_{t+k}, \overrightarrow{e}\_{1:t}) = P(\overrightarrow{X}\_{t+k+1} \mid \overrightarrow{x}\_{t+k})$$
+
+This simplifies the conditional distribution into the stationary state transition probability $P(\overrightarrow{X}\_{t+k+1} \mid \overrightarrow{x}\_{t+k})$, proving the master prediction recursion.
 
 ### 2.2.4 Matrix Representation for Discrete State Spaces
 For a discrete system with $N$ states, let the belief distribution be represented as a row vector $\overrightarrow{P}_{t+k} = P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t})$ of size $1 \times N$. Let $\overrightarrow{T}$ be the $N \times N$ transition probability matrix where entry $\overrightarrow{T}_{i,j} = P(X_{t+1} = j \mid X_t = i)$.
