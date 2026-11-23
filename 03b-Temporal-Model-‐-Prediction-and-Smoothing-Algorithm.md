@@ -307,18 +307,29 @@ We adopt the running Umbrella Security Guard problem parameterized in Module 3a 
 * **Hidden State**: $R_t \in \{r_t, \neg r_t\}$ (Rain vs. No Rain).
 * **Observation**: $U_t \in \{u_t, \neg u_t\}$ (Umbrella observed vs. No Umbrella).
 * **Stationary Transition Model**:
-  $$\overrightarrow{T} = \begin{bmatrix} P(r_{t+1} \mid r_t) & P(\neg r_{t+1} \mid r_t) \\ P(r_{t+1} \mid \neg r_t) & P(\neg r_{t+1} \mid \neg r_t) \end{bmatrix} = \begin{bmatrix} 0.70 & 0.30 \\ 0.30 & 0.70 \end{bmatrix}$$
+
+$$\overrightarrow{T} = \begin{bmatrix} 
+                         P(r\_{t+1} \mid r_t) & P(\neg r\_{t+1} \mid r_t) \\
+                         P(r\_{t+1} \mid \neg r_t) & P(\neg r\_{t+1} \mid \neg r_t) 
+                         \end{bmatrix} = \begin{bmatrix} 
+                                         0.70 & 0.30 \\
+                                         0.30 & 0.70
+                                         \end{bmatrix}$$
+
 * **Stationary Sensor Model**:
   $$P(u_t \mid r_t) = 0.90, \quad P(u_t \mid \neg r_t) = 0.20$$
 
 From Module 3a (Section 3.3.2), after observing umbrellas on both Day 1 and Day 2 ($U_1 = u_1, U_2 = u_2$), the filtered belief state at $t = 2$ was computed as:
+
 $$\overrightarrow{B}_2 = P(R_2 \mid u_1, u_2) = \langle P(r_2 \mid u_1, u_2), P(\neg r_2 \mid u_1, u_2) \rangle \approx \langle 0.8834, 0.1166 \rangle$$
-*(Note: In the lecture video, the instructor rounds this baseline to $\langle 0.883, 0.117 \rangle$. We present the exact calculations following the lecture's rounding).*
+
+(*Note:* In the lecture video, the instructor rounds this baseline to $\langle 0.883, 0.117 \rangle$. We present the exact calculations following the lecture's rounding).
 
 Now, assume the security guard is asked: *What is the probability of rain on Day 3 and Day 4, given only the observations from Days 1 and 2?* No umbrella observations are recorded for Day 3 or Day 4.
 
-### 2.4.2 Day 3 Prediction Calculation ($P(R_3 \mid u_1, u_2)$)
+### 2.4.2 Day 3 Prediction Calculation ($P(R_3 \mid u_1, u_2) $)
 To predict weather on Day 3 ($t+1 = 3$) from evidence through Day 2 ($t = 2$), we apply the prediction recursion:
+
 $$P(R_3 \mid u_1, u_2) = \sum\limits_{r_2 \in \{r_2, \neg r_2\}} P(R_3 \mid r_2) P(r_2 \mid u_1, u_2)$$
 
 We compute each state assignment individually using the multi-line derivation format:
@@ -351,8 +362,9 @@ $$\overrightarrow{P}_3 = P(R_3 \mid u_1, u_2) = \langle 0.6532, 0.3468 \rangle$$
 
 As highlighted in the lecture, the calculation stops here. If an umbrella observation $u_3$ had been recorded, the agent would multiply by the sensor model and normalize. In pure prediction, no sensor update takes place.
 
-### 2.4.3 Day 4 Prediction Calculation ($P(R_4 \mid u_1, u_2)$) and Entropy Diffusion
+### 2.4.3 Day 4 Prediction Calculation ($P(R_4 \mid u_1, u_2) $) and Entropy Diffusion
 To forecast Day 4 ($t+2 = 4$) given evidence up to Day 2, we project the Day 3 prediction forward through the transition model:
+
 $$P(R_4 \mid u_1, u_2) = \sum\limits_{r_3 \in \{r_3, \neg r_3\}} P(R_4 \mid r_3) P(r_3 \mid u_1, u_2)$$
 
 #### 1. Probability of Rain on Day 4 ($r_4$)
@@ -387,8 +399,16 @@ Tracking the progression of belief over time reveals the decay of historical evi
 | **Day 5** | 3-Step Prediction | $0.5245$ | $0.4755$ | $(0.70)(0.5613) + (0.30)(0.4387) = 0.5245$ |
 | **Day $\infty$** | Equilibrium Limit | $0.5000$ | $0.5000$ | Stationary distribution $\overrightarrow{\pi}_\infty$; evidence $u_1, u_2$ is completely dissipated |
 
-Because the transition matrix $\overrightarrow{T} = \begin{bmatrix} 0.70 & 0.30 \\ 0.30 & 0.70 \end{bmatrix}$ is symmetric, the stationary distribution solves $\overrightarrow{\pi}_\infty \overrightarrow{T} = \overrightarrow{\pi}_\infty$, yielding $\overrightarrow{\pi}_\infty = \langle 0.50, 0.50 \rangle$. 
+Because the transition matrix 
+
+$$\overrightarrow{T} = \begin{bmatrix} 0.70 & 0.30 \\
+                                      0.30 & 0.70 
+                      \end{bmatrix}$$
+
+is symmetric, the stationary distribution solves $\overrightarrow{\pi}\_\infty \overrightarrow{T} = \overrightarrow{\pi}\_\infty$, yielding $\overrightarrow{\pi}_\infty = \langle 0.50, 0.50 \rangle$. 
 
 As demonstrated mathematically and numerically:
+
 $$\lim\limits_{k \to \infty} P(R_{2+k} \mid u_1, u_2) = \langle 0.50, 0.50 \rangle$$
+
 Each passing day without observations subjects the state estimate to the stochastic fluctuations of the transition model, dissipating information until the forecast provides no more certainty than an ungrounded flip of a fair coin.
