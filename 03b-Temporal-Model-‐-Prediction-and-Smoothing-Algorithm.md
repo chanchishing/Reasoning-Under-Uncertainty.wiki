@@ -115,8 +115,8 @@ Speech recognition and predictive text composition rely heavily on the full temp
   * Hidden State ($\overrightarrow{X}_t$): Intended phonemes, lexical tokens, or semantic concepts.
   * Observed Evidence ($\overrightarrow{E}_t$): Acoustic spectral vectors (e.g., Mel-Frequency Cepstral Coefficients, MFCCs) or recorded user keystrokes.
 * **Inference Modes in Action**:
-  * **Prediction (Real-Time Text Autocomplete)**: When a user types a prefix in a word processor or search engine, the system evaluates $P(\overrightarrow{X}_{t+1} \mid \overrightarrow{e}_{1:t})$ to anticipate upcoming words based on lexical language models and typing history.
-  * **Smoothing (Post-Utterance Transcription Refinement)**: In speech-to-text engines, an acoustic signal at time $k$ may be ambiguous (e.g., homophones such as "there", "their", or "they're"). By withholding final word assignment until the entire spoken sentence concludes at time $t$, backward smoothing incorporates subsequent words $\overrightarrow{e}_{k+1:t}$ to resolve the ambiguous token using grammatical context.
+  * **Prediction (Real-Time Text Autocomplete)**: When a user types a prefix in a word processor or search engine, the system evaluates $P(\overrightarrow{X}\_{t+1} \mid \overrightarrow{e}_{1:t})$ to anticipate upcoming words based on lexical language models and typing history.
+  * **Smoothing (Post-Utterance Transcription Refinement)**: In speech-to-text engines, an acoustic signal at time $k$ may be ambiguous (e.g., homophones such as "there", "their", or "they're"). By withholding final word assignment until the entire spoken sentence concludes at time $t$, backward smoothing incorporates subsequent words $\overrightarrow{e}\_{k+1:t}$ to resolve the ambiguous token using grammatical context.
 
 ### 1.3.2 Video Tracking and Robotics State Estimation
 Autonomous robotic navigation and surveillance camera vision require continuous tracking of moving physical targets:
@@ -125,7 +125,7 @@ Autonomous robotic navigation and surveillance camera vision require continuous 
   * Observed Evidence ($\overrightarrow{E}_t$): Noisy bounding box detections, LiDAR range returns, or pixel coordinate measurements.
 * **Inference Modes in Action**:
   * **Filtering**: Provides real-time state estimates to guide immediate motor control and collision avoidance.
-  * **Prediction**: Projects target coordinates forward when line-of-sight is temporarily occluded (e.g., a vehicle passing behind a highway billboard), predicting $P(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t})$ until optical re-acquisition occurs.
+  * **Prediction**: Projects target coordinates forward when line-of-sight is temporarily occluded (e.g., a vehicle passing behind a highway billboard), predicting $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ until optical re-acquisition occurs.
   * **Smoothing**: In post-mission flight telemetry analysis or video production tracking, retrospective smoothing runs the backward algorithm over recorded video frames, eliminating optical jitter and camera sensor artifacts to reconstruct the exact, smooth physical trajectory.
 
 ### 1.3.3 Patient Health Telemetry and Clinical Diagnosis
@@ -135,7 +135,7 @@ In medical intensive care units (ICUs) and chronic disease management (such as c
   * Observed Evidence ($\overrightarrow{E}_t$): Intermittent biosensor readings, blood glucose telemetry, heart rate monitors, and clinical lab results.
 * **Inference Modes in Action**:
   * **Filtering**: Monitors patient vital signs in real time, triggering clinical alarms if the probability of an acute adverse event crosses a critical medical threshold.
-  * **Smoothing**: Post-treatment medical auditing utilizes patient records over an extended multi-day horizon $t$ to evaluate $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t})$. Retrospective smoothing pinpoints the precise historical moment $k$ a patient's metabolic state deteriorated, clarifying whether sudden organ distress was caused by gradual bacterial infection or an acute drug reaction.
+  * **Smoothing**: Post-treatment medical auditing utilizes patient records over an extended multi-day horizon $t$ to evaluate $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$. Retrospective smoothing pinpoints the precise historical moment $k$ a patient's metabolic state deteriorated, clarifying whether sudden organ distress was caused by gradual bacterial infection or an acute drug reaction.
 
 ### 1.3.4 Meteorology and Financial Forecasting
 Macroscopic stochastic processes such as weather patterns and economic markets operate with substantial uncertainty:
@@ -143,5 +143,5 @@ Macroscopic stochastic processes such as weather patterns and economic markets o
   * Hidden State ($\overrightarrow{X}_t$): Latent atmospheric pressure systems (Rain / No Rain) or latent economic volatility regimes (High Volatility / Bullish Equilibrium).
   * Observed Evidence ($\overrightarrow{E}_t$): Physical sensor observations (e.g., director carrying an umbrella, barometric sensors) or market transactions (e.g., daily asset returns, trading volume).
 * **Inference Modes in Action**:
-  * **Prediction**: The core engine of weather forecasting and quantitative portfolio risk modeling. Given economic indicators up to the current fiscal quarter $t$, analysts compute $P(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t})$ to forecast market liquidity and risk exposure over subsequent quarters.
+  * **Prediction**: The core engine of weather forecasting and quantitative portfolio risk modeling. Given economic indicators up to the current fiscal quarter $t$, analysts compute $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ to forecast market liquidity and risk exposure over subsequent quarters.
   * **Smoothing**: Reconstructs historical climatological benchmarks or backtests financial risk models by evaluating how latent volatility states evolved during historical financial crises.
