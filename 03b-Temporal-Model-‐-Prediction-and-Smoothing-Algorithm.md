@@ -254,13 +254,15 @@ $$P(\overrightarrow{X}\_{t+k+1} \mid \overrightarrow{x}\_{t+k}, \overrightarrow{
 This simplifies the conditional distribution into the stationary state transition probability $P(\overrightarrow{X}\_{t+k+1} \mid \overrightarrow{x}\_{t+k})$, proving the master prediction recursion.
 
 ### 2.2.4 Matrix Representation for Discrete State Spaces
-For a discrete system with $N$ states, let the belief distribution be represented as a row vector $\overrightarrow{P}_{t+k} = P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t})$ of size $1 \times N$. Let $\overrightarrow{T}$ be the $N \times N$ transition probability matrix where entry $\overrightarrow{T}_{i,j} = P(X_{t+1} = j \mid X_t = i)$.
+For a discrete system with $N$ states, let the belief distribution be represented as a row vector $\overrightarrow{P}\_{t+k} = P(\overrightarrow{X}\_{t+k} \mid \overrightarrow{e}\_{1:t})$ of size $1 \times N$. Let $\overrightarrow{T}$ be the $N \times N$ transition probability matrix where entry $\overrightarrow{T}\_{i,j} = P(X\_{t+1} = j \mid X_t = i)$.
 
 The recursive prediction formula corresponds to a vector-matrix product:
-$$\overrightarrow{P}_{t+k+1} = \overrightarrow{P}_{t+k} \overrightarrow{T}$$
+
+$$\overrightarrow{P}\_{t+k+1} = \overrightarrow{P}\_{t+k} \overrightarrow{T}$$
 
 By unrolling the recursion over $k$ lead steps starting from the filtered baseline $\overrightarrow{B}_t$:
-$$\overrightarrow{P}_{t+k} = \overrightarrow{B}_t \overrightarrow{T}^k$$
+
+$$\overrightarrow{P}\_{t+k} = \overrightarrow{B}\_t \overrightarrow{T}^k$$
 
 ## 2.3 Long-Horizon Asymptotic Dynamics: Information Decay and Convergence to the Stationary Distribution
 
