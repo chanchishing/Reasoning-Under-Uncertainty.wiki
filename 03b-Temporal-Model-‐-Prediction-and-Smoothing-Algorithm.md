@@ -145,3 +145,228 @@ Macroscopic stochastic processes such as weather patterns and economic markets o
 * **Inference Modes in Action**:
   * **Prediction**: The core engine of weather forecasting and quantitative portfolio risk modeling. Given economic indicators up to the current fiscal quarter $t$, analysts compute $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ to forecast market liquidity and risk exposure over subsequent quarters.
   * **Smoothing**: Reconstructs historical climatological benchmarks or backtests financial risk models by evaluating how latent volatility states evolved during historical financial crises.
+
+# 2. Prediction in Temporal Models
+
+## 2.1 Problem Formulation and Intuitive Framing (Filtering Without Incoming Evidence)
+
+### 2.1.1 Conceptual Definition
+In Module 3a, we established the **filtering** framework, which continuously updates an agent's current belief state $\overrightarrow{B}_t = P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ as each discrete time slice delivers a new sensor observation $\overrightarrow{e}_t$. Filtering operates strictly in lockstep with incoming observations ($k = t$).
+
+**Prediction** (also known as **state forecasting** or **forward projection**) addresses scenarios where the agent must estimate the probability distribution over a future hidden state $\overrightarrow{X}\_{t+k}$ (where $k \ge 1$) conditioned exclusively on observations collected up to time $t$ ($\overrightarrow{e}\_{1:t}$):
+
+$$P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t}) \quad \text{for } k \ge 1$$
+
+In the lecture's framing, prediction is mathematically characterized as **filtering without new evidence**. Because the target time $t+k$ lies beyond the current evidence horizon $t$, no sensor observations exist for the intermediate steps $t+1, t+2, \dots, t+k$. Consequently, the agent cannot perform the Bayesian update step. The calculation advances purely through repeated applications of the state transition model.
+
+### 2.1.2 Operational Scenarios in Computer Science and Data Science
+Prediction algorithms are vital in domains where decision-making must preempt physical events:
+* **Interactive Autocomplete & Generative Language Modeling**: When a user types a prompt into a text editor or virtual keyboard, the system predicts the subsequent tokens $\overrightarrow{X}\_{t+1}, \overrightarrow{X}\_{t+2}$ based exclusively on the previously typed characters $\overrightarrow{e}\_{1:t}$ before the user strikes the next key.
+* **Autonomous Navigation & Sensor Occlusion**: When a self-driving vehicle tracks a pedestrian who walks behind a bus or through a tunnel, visual telemetry $\overrightarrow{e}$ ceases. The tracking module switches from filtering to prediction, projecting the pedestrian's coordinates forward using kinematic transition models to prevent collisions.
+* **Early Warning Telemetry**: In cloud infrastructure monitoring, predictive models project server memory utilization 15 minutes into the future based on historical telemetry to trigger autoscaling before out-of-memory crashes occur.
+
+```mermaid
+graph TD
+    subgraph EvidencePhase["Evidence Available (Filtering Horizon t)"]
+        X0["State: X_0"] --> X1["State: X_1"]
+        X1 --> X2["State: X_2"]
+        X2 -.-> Xt["Current State: X_t"]
+        X1 --> E1["Evidence: e_1"]
+        X2 --> E2["Evidence: e_2"]
+        Xt --> Et["Evidence: e_t"]
+    end
+
+    subgraph PredictionPhase["No Evidence Available (Forecast Horizon t + k)"]
+        Xt --> XtPlus1["Future State: X_t+1"]
+        XtPlus1 --> XtPlus2["Future State: X_t+2"]
+        XtPlus2 -.-> XtPlusK["Future State: X_t+k"]
+        NoE1["No Evidence (Future)"]
+        NoE2["No Evidence (Future)"]
+        NoEK["No Evidence (Future)"]
+    end
+
+    classDef observed fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef hidden fill:#e8f4f8,stroke:#0288d1,stroke-width:2px;
+    classDef missing fill:#fff3e0,stroke:#e65100,stroke-width:2px,stroke-dasharray: 5 5;
+
+    class E1,E2,Et observed;
+    class X0,X1,X2,Xt,XtPlus1,XtPlus2,XtPlusK hidden;
+    class NoE1,NoE2,NoEK missing;
+```
+
+## 2.2 Mathematical Derivation via Bayesian Network Principles
+
+### 2.2.1 Connection to Module 3a One-Step Prediction (Reference Baseline)
+In Module 3a (Section 3.2.3.3), we derived the one-step-ahead prediction distribution as the first phase of the recursive filtering cycle. Specifically, given the filtered belief state at time $t-1$, denoted $\overrightarrow{B}\_{t-1} = P(\overrightarrow{X}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$, the predicted state distribution prior to observing $\overrightarrow{e}_t$ was proven to be:
+
+$$P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t-1}) = \sum\limits_{\overrightarrow{x}\_{t-1}} P(\overrightarrow{X}_t \mid \overrightarrow{x}\_{t-1}) P(\overrightarrow{x}\_{t-1} \mid \overrightarrow{e}\_{1:t-1})$$
+
+In Module 3b, this one-step projection serves as our inductive base case. When projecting forward from the current time $t$ to $t+1$ with evidence $\overrightarrow{e}\_{1:t}$, the equation takes the identical form:
+
+$$P(\overrightarrow{X}\_{t+1} \mid \overrightarrow{e}\_{1:t}) = \sum\limits_{\overrightarrow{x}_t} P(\overrightarrow{X}\_{t+1} \mid \overrightarrow{x}_t) P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t})$$
+
+Here, $P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t})$ is precisely the current filtered belief vector $\overrightarrow{B}_t$, and $P(\overrightarrow{X}\_{t+1} \mid \overrightarrow{x}_t)$ is the transition model.
+
+### 2.2.2 Multi-Step State Projection Problem Formulation
+To generalize to an arbitrary future horizon $k > 1$, we formulate the multi-step prediction task as computing:
+$$P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{e}_{1:t})$$
+recursively from the intermediate predictive distribution at horizon $k$, namely $P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t})$.
+
+### 2.2.3 Bayes Net d-Separation Proof of the Multi-Step State Recursion
+While the lecture introduces the multi-step recursion directly, we can ground it rigorously in the unrolled Bayesian Network DAG structure established in Module 3a.
+
+Consider the causal chain unrolled past the evidence horizon $t$:
+$$\overrightarrow{E}_{1:t} \dots \longrightarrow \overrightarrow{X}_t \longrightarrow \overrightarrow{X}_{t+1} \longrightarrow \dots \longrightarrow \overrightarrow{X}_{t+k} \longrightarrow \overrightarrow{X}_{t+k+1}$$
+
+```mermaid
+graph TD
+    E_hist["Historical Evidence: e_1:t"] -.-> Xt["State: X_t"]
+    Xt --> XtPlus1["State: X_t+1"]
+    XtPlus1 -.-> XtPlusK["Intermediate Future State: X_t+k"]
+    XtPlusK --> XtPlusKPlus1["Target Future State: X_t+k+1"]
+
+    classDef evidence fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef state fill:#e8f4f8,stroke:#0288d1,stroke-width:2px;
+    class E_hist evidence;
+    class Xt,XtPlus1,XtPlusK,XtPlusKPlus1 state;
+```
+
+We now derive the general multi-step Chapman-Kolmogorov recursion from first principles:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{e}_{1:t}) &= \sum\limits_{\overrightarrow{x}_{t+k}} P(\overrightarrow{X}_{t+k+1}, \overrightarrow{x}_{t+k} \mid \overrightarrow{e}_{1:t}) && \text{Marginalize over intermediate future state } \overrightarrow{X}_{t+k} \\
+&& &= \sum\limits_{\overrightarrow{x}_{t+k}} P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k}, \overrightarrow{e}_{1:t}) P(\overrightarrow{x}_{t+k} \mid \overrightarrow{e}_{1:t}) && \text{Apply Product Rule with background context } \overrightarrow{e}_{1:t} \\
+&& &= \sum\limits_{\overrightarrow{x}_{t+k}} P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k}) P(\overrightarrow{x}_{t+k} \mid \overrightarrow{e}_{1:t}) && \because \overrightarrow{X}_{t+k+1} \perp \overrightarrow{E}_{1:t} \mid \overrightarrow{X}_{t+k} \text{ by d-separation (First-Order Markov)} \\
+\end{alignat*}$$
+
+**Bayes Net Justification of Step 3**:
+In the unrolled Bayesian Network, the intermediate state node $\overrightarrow{X}_{t+k}$ lies directly on the active directed path between the historical evidence variables $\overrightarrow{E}_{1:t}$ and the target state $\overrightarrow{X}_{t+k+1}$. Conditioning on $\overrightarrow{X}_{t+k}$ blocks this causal path. By the d-separation theorem, $\overrightarrow{X}_{t+k+1}$ is conditionally independent of all historical evidence $\overrightarrow{E}_{1:t}$ given the intermediate state:
+$$\overrightarrow{X}_{t+k+1} \perp \overrightarrow{E}_{1:t} \mid \overrightarrow{X}_{t+k}$$
+Consequently:
+$$P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k}, \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k})$$
+This simplifies the conditional distribution into the stationary state transition probability $P(\overrightarrow{X}_{t+k+1} \mid \overrightarrow{x}_{t+k})$, proving the master prediction recursion.
+
+### 2.2.4 Matrix Representation for Discrete State Spaces
+For a discrete system with $N$ states, let the belief distribution be represented as a row vector $\overrightarrow{P}_{t+k} = P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t})$ of size $1 \times N$. Let $\overrightarrow{T}$ be the $N \times N$ transition probability matrix where entry $\overrightarrow{T}_{i,j} = P(X_{t+1} = j \mid X_t = i)$.
+
+The recursive prediction formula corresponds to a vector-matrix product:
+$$\overrightarrow{P}_{t+k+1} = \overrightarrow{P}_{t+k} \overrightarrow{T}$$
+
+By unrolling the recursion over $k$ lead steps starting from the filtered baseline $\overrightarrow{B}_t$:
+$$\overrightarrow{P}_{t+k} = \overrightarrow{B}_t \overrightarrow{T}^k$$
+
+## 2.3 Long-Horizon Asymptotic Dynamics: Information Decay and Convergence to the Stationary Distribution
+
+### 2.3.1 Entropy Diffusion and Information Loss
+In any real-world physical system, state transitions are stochastic rather than deterministic. Each transition matrix multiplication mixes probability mass across states, acting as a dissipative operator that injects uncertainty (entropy) into the forecast.
+
+When new sensor observations are available (filtering), each observation injects information (reduces entropy), pulling the belief distribution toward certainty. However, in pure prediction, no new evidence arrives. With each additional forecast step $k$:
+1. The influence of the initial evidence $\overrightarrow{e}_{1:t}$ progressively attenuates.
+2. The predictive distribution diffuses across the state space.
+3. The belief state steadily approaches the long-term equilibrium of the underlying Markov process.
+
+### 2.3.2 Convergence to the Stationary Distribution ($\overrightarrow{\pi}_\infty$)
+A discrete-time Markov chain with transition matrix $\overrightarrow{T}$ possesses a **stationary distribution** $\overrightarrow{\pi}_\infty$ satisfying:
+$$\overrightarrow{\pi}_\infty = \overrightarrow{\pi}_\infty \overrightarrow{T} \quad \text{subject to } \sum\limits_{i} \pi_i = 1$$
+
+Under the Perron-Frobenius theorem for regular Markov chains (chains that are irreducible and aperiodic):
+$$\lim\limits_{k \to \infty} \overrightarrow{T}^k = \begin{bmatrix} \overrightarrow{\pi}_\infty \\ \overrightarrow{\pi}_\infty \\ \vdots \\ \overrightarrow{\pi}_\infty \end{bmatrix}$$
+Every row of the limiting transition matrix becomes identical to the stationary distribution vector $\overrightarrow{\pi}_\infty$.
+
+Therefore, regardless of how strong or definitive the historical evidence $\overrightarrow{e}_{1:t}$ was at time $t$:
+$$\lim\limits_{k \to \infty} P(\overrightarrow{X}_{t+k} \mid \overrightarrow{e}_{1:t}) = \lim\limits_{k \to \infty} \left( \overrightarrow{B}_t \overrightarrow{T}^k \right) = \overrightarrow{B}_t \begin{bmatrix} \overrightarrow{\pi}_\infty \\ \vdots \\ \overrightarrow{\pi}_\infty \end{bmatrix} = \left( \sum\limits_{i} B_{t,i} \right) \overrightarrow{\pi}_\infty = \overrightarrow{\pi}_\infty$$
+
+**Takeaway**: In the distant future ($k \to \infty$), historical observations carry zero predictive power. The best possible prediction reverts entirely to the unconditioned climatological prior of the environment.
+
+## 2.4 End-to-End Numerical Walkthrough: The Rain-Umbrella Model
+
+### 2.4.1 Baseline Belief State at Day 2 (from Module 3a)
+We adopt the running Umbrella Security Guard problem parameterized in Module 3a (Section 1.4):
+* **Hidden State**: $R_t \in \{r_t, \neg r_t\}$ (Rain vs. No Rain).
+* **Observation**: $U_t \in \{u_t, \neg u_t\}$ (Umbrella observed vs. No Umbrella).
+* **Stationary Transition Model**:
+  $$\overrightarrow{T} = \begin{bmatrix} P(r_{t+1} \mid r_t) & P(\neg r_{t+1} \mid r_t) \\ P(r_{t+1} \mid \neg r_t) & P(\neg r_{t+1} \mid \neg r_t) \end{bmatrix} = \begin{bmatrix} 0.70 & 0.30 \\ 0.30 & 0.70 \end{bmatrix}$$
+* **Stationary Sensor Model**:
+  $$P(u_t \mid r_t) = 0.90, \quad P(u_t \mid \neg r_t) = 0.20$$
+
+From Module 3a (Section 3.3.2), after observing umbrellas on both Day 1 and Day 2 ($U_1 = u_1, U_2 = u_2$), the filtered belief state at $t = 2$ was computed as:
+$$\overrightarrow{B}_2 = P(R_2 \mid u_1, u_2) = \langle P(r_2 \mid u_1, u_2), P(\neg r_2 \mid u_1, u_2) \rangle \approx \langle 0.8834, 0.1166 \rangle$$
+*(Note: In the lecture video, the instructor rounds this baseline to $\langle 0.883, 0.117 \rangle$. We present the exact calculations following the lecture's rounding).*
+
+Now, assume the security guard is asked: *What is the probability of rain on Day 3 and Day 4, given only the observations from Days 1 and 2?* No umbrella observations are recorded for Day 3 or Day 4.
+
+### 2.4.2 Day 3 Prediction Calculation ($P(R_3 \mid u_1, u_2)$)
+To predict weather on Day 3 ($t+1 = 3$) from evidence through Day 2 ($t = 2$), we apply the prediction recursion:
+$$P(R_3 \mid u_1, u_2) = \sum\limits_{r_2 \in \{r_2, \neg r_2\}} P(R_3 \mid r_2) P(r_2 \mid u_1, u_2)$$
+
+We compute each state assignment individually using the multi-line derivation format:
+
+#### 1. Probability of Rain on Day 3 ($r_3$)
+$$\begin{alignat*}{4}
+&& P(r_3 \mid u_1, u_2) &= \sum\limits_{r_2 \in \{r_2, \neg r_2\}} P(r_3 \mid r_2) P(r_2 \mid u_1, u_2) && \text{Law of Total Probability over Day 2 states} \\
+&& &= P(r_3 \mid r_2) P(r_2 \mid u_1, u_2) + P(r_3 \mid \neg r_2) P(\neg r_2 \mid u_1, u_2) && \text{Expand binary state summation} \\
+&& &= (0.70)(0.883) + (0.30)(0.117) && \text{Substitute transition parameters and Day 2 baseline} \\
+&& &= 0.6181 + 0.0351 && \text{Evaluate individual product terms} \\
+&& &= 0.6532 && \text{Sum marginal probability} \\
+\end{alignat*}$$
+
+#### 2. Probability of No Rain on Day 3 ($\neg r_3$)
+$$\begin{alignat*}{4}
+&& P(\neg r_3 \mid u_1, u_2) &= \sum\limits_{r_2 \in \{r_2, \neg r_2\}} P(\neg r_3 \mid r_2) P(r_2 \mid u_1, u_2) && \text{Law of Total Probability over Day 2 states} \\
+&& &= P(\neg r_3 \mid r_2) P(r_2 \mid u_1, u_2) + P(\neg r_3 \mid \neg r_2) P(\neg r_2 \mid u_1, u_2) && \text{Expand binary state summation} \\
+&& &= (0.30)(0.883) + (0.70)(0.117) && \text{Substitute transition parameters and Day 2 baseline} \\
+&& &= 0.2649 + 0.0819 && \text{Evaluate individual product terms} \\
+&& &= 0.3468 && \text{Sum marginal probability} \\
+\end{alignat*}$$
+
+#### Verification and Vector Result
+Notice that:
+$$0.6532 + 0.3468 = 1.0000$$
+Unlike filtering, which produces unnormalized joint likelihoods requiring a normalization constant $\alpha$, the prediction step operates via true conditional probability expansions; the resulting vector is already normalized.
+
+The predictive belief state for Day 3 is:
+$$\overrightarrow{P}_3 = P(R_3 \mid u_1, u_2) = \langle 0.6532, 0.3468 \rangle$$
+
+As highlighted in the lecture, the calculation stops here. If an umbrella observation $u_3$ had been recorded, the agent would multiply by the sensor model and normalize. In pure prediction, no sensor update takes place.
+
+### 2.4.3 Day 4 Prediction Calculation ($P(R_4 \mid u_1, u_2)$) and Entropy Diffusion
+To forecast Day 4 ($t+2 = 4$) given evidence up to Day 2, we project the Day 3 prediction forward through the transition model:
+$$P(R_4 \mid u_1, u_2) = \sum\limits_{r_3 \in \{r_3, \neg r_3\}} P(R_4 \mid r_3) P(r_3 \mid u_1, u_2)$$
+
+#### 1. Probability of Rain on Day 4 ($r_4$)
+$$\begin{alignat*}{4}
+&& P(r_4 \mid u_1, u_2) &= \sum\limits_{r_3 \in \{r_3, \neg r_3\}} P(r_4 \mid r_3) P(r_3 \mid u_1, u_2) && \text{Law of Total Probability over Day 3 predicted states} \\
+&& &= P(r_4 \mid r_3) P(r_3 \mid u_1, u_2) + P(r_4 \mid \neg r_3) P(\neg r_3 \mid u_1, u_2) && \text{Expand binary state summation} \\
+&& &= (0.70)(0.6532) + (0.30)(0.3468) && \text{Substitute transition parameters and Day 3 prediction} \\
+&& &= 0.45724 + 0.10404 && \text{Evaluate product terms} \\
+&& &= 0.56128 \approx 0.5613 && \text{Sum marginal probability} \\
+\end{alignat*}$$
+
+#### 2. Probability of No Rain on Day 4 ($\neg r_4$)
+$$\begin{alignat*}{4}
+&& P(\neg r_4 \mid u_1, u_2) &= \sum\limits_{r_3 \in \{r_3, \neg r_3\}} P(\neg r_4 \mid r_3) P(r_3 \mid u_1, u_2) && \text{Law of Total Probability over Day 3 predicted states} \\
+&& &= P(\neg r_4 \mid r_3) P(r_3 \mid u_1, u_2) + P(\neg r_4 \mid \neg r_3) P(\neg r_3 \mid u_1, u_2) && \text{Expand binary state summation} \\
+&& &= (0.30)(0.6532) + (0.70)(0.3468) && \text{Substitute transition parameters and Day 3 prediction} \\
+&& &= 0.19596 + 0.24276 && \text{Evaluate product terms} \\
+&& &= 0.43872 \approx 0.4387 && \text{Sum marginal probability} \\
+\end{alignat*}$$
+
+The predictive belief state for Day 4 is:
+$$\overrightarrow{P}_4 = P(R_4 \mid u_1, u_2) \approx \langle 0.5613, 0.4387 \rangle$$
+
+### 2.4.4 Numerical Analysis of Asymptotic Decay
+Tracking the progression of belief over time reveals the decay of historical evidence:
+
+| Time Slice | Step Type | $P(\text{Rain})$ | $P(\text{No Rain})$ | Evidentiary Status / Mechanism |
+| :--- | :--- | :--- | :--- | :--- |
+| **Day 2** | Filtered Baseline | $0.8834$ | $0.1166$ | Strongly informed by $U_1 = \text{True}, U_2 = \text{True}$ |
+| **Day 3** | 1-Step Prediction | $0.6532$ | $0.3468$ | Project 1 day forward with no new evidence; confidence drops by $\approx 23\%$ |
+| **Day 4** | 2-Step Prediction | $0.5613$ | $0.4387$ | Project 2 days forward; confidence drops further toward $0.50$ |
+| **Day 5** | 3-Step Prediction | $0.5245$ | $0.4755$ | $(0.70)(0.5613) + (0.30)(0.4387) = 0.5245$ |
+| **Day $\infty$** | Equilibrium Limit | $0.5000$ | $0.5000$ | Stationary distribution $\overrightarrow{\pi}_\infty$; evidence $u_1, u_2$ is completely dissipated |
+
+Because the transition matrix $\overrightarrow{T} = \begin{bmatrix} 0.70 & 0.30 \\ 0.30 & 0.70 \end{bmatrix}$ is symmetric, the stationary distribution solves $\overrightarrow{\pi}_\infty \overrightarrow{T} = \overrightarrow{\pi}_\infty$, yielding $\overrightarrow{\pi}_\infty = \langle 0.50, 0.50 \rangle$. 
+
+As demonstrated mathematically and numerically:
+$$\lim\limits_{k \to \infty} P(R_{2+k} \mid u_1, u_2) = \langle 0.50, 0.50 \rangle$$
+Each passing day without observations subjects the state estimate to the stochastic fluctuations of the transition model, dissipating information until the forecast provides no more certainty than an ungrounded flip of a fair coin.
