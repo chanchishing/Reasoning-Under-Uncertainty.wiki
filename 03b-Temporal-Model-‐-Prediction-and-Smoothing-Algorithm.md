@@ -526,9 +526,9 @@ $$\overrightarrow{b}_{t+1:t} = \overrightarrow{1} = \langle 1, 1, \dots, 1 \rang
 For any state assignment $\overrightarrow{x}_t$, the probability of observing no future observations given that state is identically $1$. This establishes the base case for backward dynamic programming.
 
 ### 3.3.3 Rigorous Bayes Net Derivation of the Backward Step
-To compute $\overrightarrow{b}_{k+1:t} = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$ in terms of the downstream message $\overrightarrow{b}_{k+2:t} = P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{X}_{k+1})$, we partition future evidence into:
-1. The immediate next observation: $\overrightarrow{e}_{k+1}$.
-2. The remaining downstream future evidence: $\overrightarrow{e}_{k+2:t}$.
+To compute $\overrightarrow{b}\_{k+1:t} = P(\overrightarrow{e}\_{k+1:t} \mid \overrightarrow{X}_k)$ in terms of the downstream message $\overrightarrow{b}\_{k+2:t} = P(\overrightarrow{e}\_{k+2:t} \mid \overrightarrow{X}\_{k+1})$, we partition future evidence into:
+1. The immediate next observation: $\overrightarrow{e}\_{k+1}$.
+2. The remaining downstream future evidence: $\overrightarrow{e}\_{k+2:t}$.
 
 $$\overrightarrow{e}_{k+1:t} = (\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t})$$
 
