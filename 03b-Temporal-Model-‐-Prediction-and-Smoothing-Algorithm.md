@@ -412,3 +412,287 @@ As demonstrated mathematically and numerically:
 $$\lim\limits_{k \to \infty} P(R_{2+k} \mid u_1, u_2) = \langle 0.50, 0.50 \rangle$$
 
 Each passing day without observations subjects the state estimate to the stochastic fluctuations of the transition model, dissipating information until the forecast provides no more certainty than an ungrounded flip of a fair coin.
+
+# 3. Smoothing in Temporal Models (The Forward-Backward Algorithm)
+
+## 3.1 Problem Formulation and Intuitive Framing (Hindsight Reasoning with Future Evidence)
+
+### 3.1.1 Conceptual Definition: Updating Past Beliefs Given Evidence up to the Present
+In temporal probabilistic reasoning, agents continuously process sequential observations over time. While **Filtering** ($k = t$) maintains a running estimate of the present state and **Prediction** ($k > t$) projects future states without observations, **Smoothing** ($k < t$) addresses the retrospective inference task:
+
+Given a sequence of evidence gathered from time slice $1$ up to the present horizon $t$, denoted as $\overrightarrow{e}_{1:t} = (\overrightarrow{e}_1, \overrightarrow{e}_2, \dots, \overrightarrow{e}_t)$, what is the posterior probability distribution over a past hidden state $\overrightarrow{X}_k$ where $0 \le k < t$?
+
+$$P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) \quad \text{where } 0 \le k < t$$
+
+In real-world environments, real-time filtered estimates $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:k})$ are inevitably clouded by sensor noise, measurement ambiguity, and transient environmental interference. Smoothing allows an agent to revisit earlier conclusions in hindsight, systematically incorporating the evidence $\overrightarrow{e}\_{k+1:t}$ that arrived *after* time $k$ to refine historical estimates and eliminate false alarms.
+
+### 3.1.2 Operational Scenarios in Computer Science and Data Science
+Retrospective smoothing is essential across multiple computing domains:
+* **Speech Processing & Natural Language Understanding**: An automated speech recognition system may encounter ambiguous acoustic signals for homophones (e.g., "to", "too", "two", or "hear" vs. "here"). While an online filtering pass might guess the incorrect word at time $k$, observing the grammatical structure and semantic context of subsequent words $\overrightarrow{e}_{k+1:t}$ provides retrospective evidence that resolves the ambiguity and corrects earlier transcribed words.
+* **Computer Vision, Video Tracking, & Robotics**: When tracking an object moving across camera frames, occlusion by obstacles or sensor glare introduces jitter and localized tracking loss. Filtering estimates position using only past frames. In post-processing or with a slight fixed lookahead delay, smoothing conditions on future trajectory points to reconstruct a smooth, physically coherent path with measurement noise eliminated.
+* **Healthcare Telemetry & Retrospective Clinical Diagnosis**: In patient monitoring, physiological sensors generate noisy vital sign telemetry. A doctor evaluating an acute medical event (e.g., systemic sepsis onset or cardiac arrhythmia) uses smoothing across 48 hours of medical telemetry to determine precisely when the pathological state began, enabling timely root-cause analysis and pharmacological assessment.
+
+### 3.1.3 Architectural Overview of the Two-Way Message Flow
+Smoothing achieves tractable retrospective inference by dividing the computation into two directional passes across the temporal Bayesian network DAG:
+1. **The Forward Pass (Filtering)**: Propagates information forward in time from step $1$ to $k$, producing the standard filtering belief vector $\overrightarrow{f}\_{1:k} = P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:k})$.
+2. **The Backward Pass**: Propagates diagnostic evidence backward in time from sequence horizon $t$ down to $k+1$, producing the backward message $\overrightarrow{b}\_{k+1:t} = P(\overrightarrow{e}\_{k+1:t} \mid \overrightarrow{X}_k)$.
+
+```mermaid
+graph TD
+    subgraph PastEvidenceFlow["Forward Filtering Pass: Evidence e_1:k"]
+        X0["State: X_0"] --> X1["State: X_1"]
+        X1 --> XkMinus1["State: X_{k-1}"]
+        XkMinus1 --> Xk["Target State: X_k"]
+        X1 --> E1["Evidence: e_1"]
+        XkMinus1 --> EkMinus1["Evidence: e_{k-1}"]
+        Xk --> Ek["Evidence: e_k"]
+    end
+
+    subgraph FutureEvidenceFlow["Backward Message Pass: Evidence e_{k+1:t}"]
+        Xk --> XkPlus1["State: X_{k+1}"]
+        XkPlus1 --> Xt["State: X_t"]
+        XkPlus1 --> EkPlus1["Evidence: e_{k+1}"]
+        Xt --> Et["Evidence: e_t"]
+    end
+
+    ForwardMsg["Forward Message: f_{1:k} = P(X_k | e_{1:k})"] -.-> Fusion(("Pointwise Product & Normalization"))
+    BackwardMsg["Backward Message: b_{k+1:t} = P(e_{k+1:t} | X_k)"] -.-> Fusion
+    Fusion --> SmoothedOutput["Smoothed Belief: P(X_k | e_{1:t})"]
+```
+
+## 3.2 Bayes Net Foundation of Evidence Decomposition
+
+### 3.2.1 Splitting Evidence into Past/Present ($\overrightarrow{e}\_{1:k} $) and Future ($\overrightarrow{e}\_{k+1:t} $)
+To compute $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$, we partition the complete evidence sequence $\overrightarrow{e}\_{1:t}$ around the target time slice $k$:
+
+$$\overrightarrow{e}\_{1:t} = (\overrightarrow{e}\_{1:k}, \overrightarrow{e}\_{k+1:t})$$
+
+where:
+* $\overrightarrow{e}_{1:k} = (\overrightarrow{e}_1, \dots, \overrightarrow{e}_k)$ denotes all historical and concurrent observations accumulated up to time $k$.
+* $\overrightarrow{e}\_{k+1:t} = (\overrightarrow{e}\_{k+1}, \dots, \overrightarrow{e}_t)$ denotes all future observations gathered subsequent to time $k$.
+
+Thus, the target smoothing query is rewritten as:
+
+$$P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k}, \overrightarrow{e}_{k+1:t})$$
+
+### 3.2.2 Rigorous Bayes Net Proof of Smoothing Factorization ($\overrightarrow{E}_{k+1:t} \perp \overrightarrow{E}_{1:k} \mid \overrightarrow{X}_k$)
+The lecture states that the smoothed posterior is proportional to the product of the forward message and the backward message. Here, we supplement the rigorous mathematical proof from first principles of Bayesian networks, demonstrating why conditioning on the hidden state $\overrightarrow{X}_k$ completely decouples future evidence from past evidence.
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) &= P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k}, \overrightarrow{e}_{k+1:t}) && \text{Partition evidence into past } \overrightarrow{e}_{1:k} \text{ and future } \overrightarrow{e}_{k+1:t} \\
+&& &= \dfrac{P(\overrightarrow{X}_k, \overrightarrow{e}_{k+1:t} \mid \overrightarrow{e}_{1:k})}{P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{e}_{1:k})} && \text{Apply Bayes' Rule treating } \overrightarrow{e}_{1:k} \text{ as background context} \\
+&& &= \alpha P(\overrightarrow{X}_k, \overrightarrow{e}_{k+1:t} \mid \overrightarrow{e}_{1:k}) && \text{Define scalar normalization constant } \alpha = \dfrac{1}{P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{e}_{1:k})} \\
+&& &= \alpha P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k, \overrightarrow{e}_{1:k}) P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k}) && \text{Apply Product Rule of Probability to joint numerator} \\
+&& &= \alpha P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k) P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k}) && \because \overrightarrow{E}_{k+1:t} \perp \overrightarrow{E}_{1:k} \mid \overrightarrow{X}_k \text{ by Bayes Net d-separation} \\
+\end{alignat*}$$
+
+#### Proof of Conditional Independence via d-Separation
+Consider the unrolled temporal Bayesian Network graph. All paths connecting any future evidence node in $\overrightarrow{E}_{k+1:t}$ to any past evidence node in $\overrightarrow{E}_{1:k}$ must pass through the state chain:
+$$\overrightarrow{E}_{1:k} \leftarrow \cdots \leftarrow \overrightarrow{X}_{k-1} \leftarrow \overrightarrow{X}_k \rightarrow \overrightarrow{X}_{k+1} \rightarrow \cdots \rightarrow \overrightarrow{E}_{k+1:t}$$
+This constitutes a causal chain with intermediate state node $\overrightarrow{X}_k$. By the **d-separation theorem**:
+* Conditioning on the intermediate node $\overrightarrow{X}_k$ blocks the causal path between past nodes and future nodes.
+* No collider structures ($A \rightarrow C \leftarrow B$) exist along the state backbone without conditioning on an unobserved downstream descendant that would reopen paths between past and future evidence.
+* Therefore, the hidden state $\overrightarrow{X}_k$ forms an information boundary (Markov blanket shield) between past and future:
+$$\overrightarrow{E}_{k+1:t} \perp \overrightarrow{E}_{1:k} \mid \overrightarrow{X}_k \implies P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k, \overrightarrow{e}_{1:k}) = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$$
+
+This proves that the joint posterior factors into the exact product of two decoupled messages:
+1. $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k})$: The **Forward Message** ($\overrightarrow{f}_{1:k}$), representing what is known about $\overrightarrow{X}_k$ from past and present evidence.
+2. $P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$: The **Backward Message** ($\overrightarrow{b}_{k+1:t}$), quantifying how well candidate assignments to $\overrightarrow{X}_k$ explain subsequent future evidence.
+
+## 3.3 The Backward Message ($\overrightarrow{b}_{k+1:t}$)
+
+### 3.3.1 Formal Definition and Semantics ($P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$)
+The backward message at time slice $k$, denoted as $\overrightarrow{b}_{k+1:t}$, is defined as the conditional probability of witnessing the downstream evidence sequence $\overrightarrow{e}_{k+1:t}$ given the hidden state $\overrightarrow{X}_k$:
+$$\overrightarrow{b}_{k+1:t}(\overrightarrow{X}_k) = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$$
+
+#### Essential Semantics
+* Notice that $\overrightarrow{b}_{k+1:t}$ is **not** a probability distribution over states $\overrightarrow{X}_k$; the state variable $\overrightarrow{X}_k$ appears on the *right-hand side* of the conditioning bar ($P(\text{evidence} \mid \text{state})$).
+* Instead, $\overrightarrow{b}_{k+1:t}$ is a **likelihood vector** over candidate values of $\overrightarrow{X}_k$. Its elements do not sum to $1$.
+* Each component answers the diagnostic question: *"Assuming the system was truly in state $\overrightarrow{X}_k = x_k$, how likely is it that the future evidence stream $\overrightarrow{e}_{k+1:t}$ would subsequently unfold?"*
+
+### 3.3.2 Terminal Boundary Initialization at Sequence Horizon ($t$)
+The backward message is computed recursively starting from the end of the evidence sequence at time $t$ and marching backward step-by-step ($k = t-1, t-2, \dots, 0$).
+
+At the terminal horizon $k = t$, there is no future evidence ($\overrightarrow{e}_{t+1:t} = \emptyset$). By convention in probability theory and dynamic programming:
+$$P(\emptyset \mid \overrightarrow{X}_t) = 1$$
+
+Therefore, the backward message at sequence horizon $t$ is initialized as an all-ones vector:
+$$\overrightarrow{b}_{t+1:t} = \overrightarrow{1} = \langle 1, 1, \dots, 1 \rangle$$
+
+For any state assignment $\overrightarrow{x}_t$, the probability of observing no future observations given that state is identically $1$. This establishes the base case for backward dynamic programming.
+
+### 3.3.3 Rigorous Bayes Net Derivation of the Backward Step
+To compute $\overrightarrow{b}_{k+1:t} = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$ in terms of the downstream message $\overrightarrow{b}_{k+2:t} = P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{X}_{k+1})$, we partition future evidence into:
+1. The immediate next observation: $\overrightarrow{e}_{k+1}$.
+2. The remaining downstream future evidence: $\overrightarrow{e}_{k+2:t}$.
+
+$$\overrightarrow{e}_{k+1:t} = (\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t})$$
+
+We now derive the backward recursion from Bayesian network principles:
+
+$$\begin{alignat*}{4}
+&& P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k) &= P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{X}_k) && \text{Partition future evidence into } \overrightarrow{e}_{k+1} \text{ and } \overrightarrow{e}_{k+2:t} \\
+&& &= \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t}, \overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) && \text{Marginalize over next hidden state } \overrightarrow{X}_{k+1} \\
+&& &= \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}, \overrightarrow{X}_k) P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) && \text{Apply Product Rule conditioning on } \overrightarrow{x}_{k+1} \text{ and } \overrightarrow{X}_k \\
+&& &= \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) && \because \overrightarrow{E}_{k+1:t} \perp \overrightarrow{X}_k \mid \overrightarrow{X}_{k+1} \text{ by d-separation (First-Order Markov)} \\
+&& &= \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) && \because \overrightarrow{E}_{k+1} \perp \overrightarrow{E}_{k+2:t} \mid \overrightarrow{X}_{k+1} \text{ by d-separation (Sensor Markov)} \\
+&& &= \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) && \text{Rearrange factors into Transition } \times \text{ Sensor } \times \text{ Future Message} \\
+\end{alignat*}$$
+
+#### Justification of Factorization Steps via Bayes Net d-Separation
+1. **Conditional Independence of $\overrightarrow{X}_k$ given $\overrightarrow{X}_{k+1}$**:
+   In the DAG, path $\overrightarrow{X}_k \rightarrow \overrightarrow{X}_{k+1} \rightarrow \dots \rightarrow \overrightarrow{E}_{k+1:t}$ is a causal chain. Conditioning on $\overrightarrow{X}_{k+1}$ blocks all paths from $\overrightarrow{X}_k$ to future evidence:
+   $$(\overrightarrow{E}_{k+1}, \overrightarrow{E}_{k+2:t}) \perp \overrightarrow{X}_k \mid \overrightarrow{X}_{k+1} \implies P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}, \overrightarrow{X}_k) = P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1})$$
+
+2. **Conditional Independence of $\overrightarrow{E}_{k+1}$ and $\overrightarrow{E}_{k+2:t}$ given $\overrightarrow{X}_{k+1}$**:
+   The node $\overrightarrow{X}_{k+1}$ acts as a common cause branching into sensor observation $\overrightarrow{E}_{k+1}$ ($\overrightarrow{X}_{k+1} \rightarrow \overrightarrow{E}_{k+1}$) and future state transitions ($\overrightarrow{X}_{k+1} \rightarrow \overrightarrow{X}_{k+2} \rightarrow \dots \rightarrow \overrightarrow{E}_{k+2:t}$). Conditioning on $\overrightarrow{X}_{k+1}$ blocks this fork structure:
+   $$\overrightarrow{E}_{k+1} \perp \overrightarrow{E}_{k+2:t} \mid \overrightarrow{X}_{k+1} \implies P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) = P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1})$$
+
+Recognizing that $P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) = \overrightarrow{b}_{k+2:t}(\overrightarrow{x}_{k+1})$, we obtain the **Master Backward Recursion Equation**:
+$$\overrightarrow{b}_{k+1:t}(\overrightarrow{X}_k) = \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) \overrightarrow{b}_{k+2:t}(\overrightarrow{x}_{k+1})$$
+
+#### Computer Science Intuition: Anatomy of the Backward Step
+To compute how evidence after time $k$ informs state $\overrightarrow{X}_k$, we sum across every candidate future state $\overrightarrow{x}_{k+1}$ the product of three distinct terms:
+1. **Transition Probability** $P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k)$: How likely is the physical transition from $\overrightarrow{X}_k$ to $\overrightarrow{x}_{k+1}$?
+2. **Sensor Likelihood** $P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1})$: How well does candidate state $\overrightarrow{x}_{k+1}$ explain the immediate observation $\overrightarrow{e}_{k+1}$?
+3. **Future Evidence Message** $\overrightarrow{b}_{k+2:t}(\overrightarrow{x}_{k+1})$: How well does candidate state $\overrightarrow{x}_{k+1}$ explain all remaining downstream observations $\overrightarrow{e}_{k+2:t}$?
+
+In matrix notation, this corresponds to a matrix-vector product:
+$$\overrightarrow{b}_{k+1:t} = \overrightarrow{T} \left( \overrightarrow{O}_{k+1} \overrightarrow{b}_{k+2:t} \right)$$
+where $\overrightarrow{T}$ is the transition matrix and $\overrightarrow{O}_{k+1}$ is a diagonal matrix containing the sensor likelihoods for observation $\overrightarrow{e}_{k+1}$.
+
+## 3.4 Combined Smoothing Formulation (Forward-Backward Pointwise Fusion)
+
+### 3.4.1 Fusion Equation
+Once the forward message $\overrightarrow{f}_{1:k} = P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k})$ has been computed by the filtering pass and the backward message $\overrightarrow{b}_{k+1:t} = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$ has been computed by the backward pass, the smoothed posterior distribution over $\overrightarrow{X}_k$ is obtained by their pointwise (Hadamard) product:
+
+$$P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) = \alpha \left( \overrightarrow{f}_{1:k} \times \overrightarrow{b}_{k+1:t} \right)$$
+
+For each individual discrete state value $x_k$:
+$$P(x_k \mid \overrightarrow{e}_{1:t}) = \alpha P(x_k \mid \overrightarrow{e}_{1:k}) P(\overrightarrow{e}_{k+1:t} \mid x_k)$$
+where $\alpha$ is the normalization constant enforcing that the posterior probabilities sum to $1$:
+$$\alpha = \dfrac{1}{\sum\limits_{x_k} P(x_k \mid \overrightarrow{e}_{1:k}) P(\overrightarrow{e}_{k+1:t} \mid x_k)}$$
+
+### 3.4.2 Intuitive Interpretation of Message Fusion
+* **The Forward Message** $\overrightarrow{f}_{1:k}$ acts as the **prior belief** about $\overrightarrow{X}_k$ based strictly on historical context up to that point.
+* **The Backward Message** $\overrightarrow{b}_{k+1:t}$ acts as a composite **future sensor likelihood**, quantifying how strongly future observations support each candidate hypothesis of $\overrightarrow{X}_k$.
+* Multiplying them pointwise and normalizing applies Bayes' rule in time, combining the past and future information streams into an optimal retrospective belief.
+
+## 3.5 End-to-End Numerical Walkthrough: The Rain-Umbrella Model
+
+### 3.5.1 Scenario Setup and Model Parameters
+To make the mechanics concrete, we walk through the exact 3-day Rain-Umbrella scenario presented in lecture `02 Inference in Temporal Models-Smoothing.mp4`.
+
+#### Model Definition
+* **State variable**: $R_t \in \{r_t, \neg r_t\}$ (where $r_t$ denotes Rain, $\neg r_t$ denotes No Rain).
+* **Evidence variable**: $U_t \in \{u_t, \neg u_t\}$ (where $u_t$ denotes Umbrella observed, $\neg u_t$ denotes No Umbrella).
+* **Transition Model** $P(R_t \mid R_{t-1})$:
+  * $P(r_t \mid r_{t-1}) = 0.70, \quad P(\neg r_t \mid r_{t-1}) = 0.30$
+  * $P(r_t \mid \neg r_{t-1}) = 0.30, \quad P(\neg r_t \mid \neg r_{t-1}) = 0.70$
+* **Sensor Model** $P(U_t \mid R_t)$:
+  * $P(u_t \mid r_t) = 0.90, \quad P(\neg u_t \mid r_t) = 0.10$
+  * $P(u_t \mid \neg r_t) = 0.20, \quad P(\neg u_t \mid \neg r_t) = 0.80$
+* **Observed Evidence Sequence over $t = 3$ Days**:
+  * Day 1: Umbrella observed ($U_1 = u_1$).
+  * Day 2: Umbrella observed ($U_2 = u_2$).
+  * Day 3: Umbrella **not** observed ($U_3 = \neg u_3$).
+
+#### Forward Filtering Baseline (from Module 3a / Section 2)
+From the forward filtering algorithm, the belief state at Day 2 given observations on Days 1 and 2 is:
+$$\overrightarrow{f}_{1:2} = P(R_2 \mid u_1, u_2) \approx \langle 0.8834, 0.1166 \rangle$$
+
+### 3.5.2 Boundary Initialization at Day 3 ($t = 3$)
+Since $t = 3$ is the end of our observation sequence, there is no future evidence beyond Day 3. We initialize the backward message at Day 3:
+$$\overrightarrow{b}_{4:3} = \langle 1.0, 1.0 \rangle$$
+
+### 3.5.3 Backward Message Calculation for Day 2 ($\overrightarrow{b}_{3:3}$)
+We step backward from $t = 3$ to $k = 2$.
+The observation at step $k+1 = 3$ is $U_3 = \neg u_3$.
+The backward message $\overrightarrow{b}_{3:3}$ evaluates $P(\neg u_3 \mid R_2)$ for both candidate states of $R_2 \in \{r_2, \neg r_2\}$:
+
+$$\overrightarrow{b}_{3:3}(R_2) = \sum\limits_{r_3 \in \{r_3, \neg r_3\}} P(r_3 \mid R_2) P(\neg u_3 \mid r_3) \overrightarrow{b}_{4:3}(r_3)$$
+
+#### Case 1: Backward Message given Rain on Day 2 ($R_2 = r_2$)
+$$\begin{alignat*}{4}
+&& \overrightarrow{b}_{3:3}(r_2) &= P(r_3 \mid r_2) P(\neg u_3 \mid r_3) \overrightarrow{b}_{4:3}(r_3) + P(\neg r_3 \mid r_2) P(\neg u_3 \mid \neg r_3) \overrightarrow{b}_{4:3}(\neg r_3) && \text{Expand summation over Day 3 states} \\
+&& &= (0.70) \cdot (0.10) \cdot (1.0) + (0.30) \cdot (0.80) \cdot (1.0) && \text{Substitute transition, sensor, and boundary values} \\
+&& &= 0.07 + 0.24 && \text{Multiply individual branch likelihoods} \\
+&& &= 0.31 && \text{Sum branch likelihoods} \\
+\end{alignat*}$$
+
+#### Case 2: Backward Message given No Rain on Day 2 ($R_2 = \neg r_2$)
+$$\begin{alignat*}{4}
+&& \overrightarrow{b}_{3:3}(\neg r_2) &= P(r_3 \mid \neg r_2) P(\neg u_3 \mid r_3) \overrightarrow{b}_{4:3}(r_3) + P(\neg r_3 \mid \neg r_2) P(\neg u_3 \mid \neg r_3) \overrightarrow{b}_{4:3}(\neg r_3) && \text{Expand summation over Day 3 states} \\
+&& &= (0.30) \cdot (0.10) \cdot (1.0) + (0.70) \cdot (0.80) \cdot (1.0) && \text{Substitute transition, sensor, and boundary values} \\
+&& &= 0.03 + 0.56 && \text{Multiply individual branch likelihoods} \\
+&& &= 0.59 && \text{Sum branch likelihoods} \\
+\end{alignat*}$$
+
+Thus, the backward message vector at Day 2 is:
+$$\overrightarrow{b}_{3:3} = \langle 0.31, 0.59 \rangle$$
+
+#### Domain Intuition
+Why is $\overrightarrow{b}_{3:3}(\neg r_2) = 0.59$ nearly double $\overrightarrow{b}_{3:3}(r_2) = 0.31$?
+If it did not rain on Day 2 ($\neg r_2$), the weather persistence makes it very likely to stay dry on Day 3 ($P(\neg r_3 \mid \neg r_2) = 0.70$). When it is dry on Day 3, the director is unlikely to bring an umbrella ($P(\neg u_3 \mid \neg r_3) = 0.80$). Thus, observing $\neg u_3$ on Day 3 is substantially more consistent with No Rain on Day 2 than with Rain on Day 2.
+
+### 3.5.4 Backward Message Calculation for Day 1 ($\overrightarrow{b}_{2:3}$)
+To illustrate the multi-step recursion, we step backward another day from $k = 2$ to $k = 1$.
+The observation at step $k+1 = 2$ was $U_2 = u_2$.
+The backward message $\overrightarrow{b}_{2:3}$ evaluates $P(u_2, \neg u_3 \mid R_1)$:
+
+$$\overrightarrow{b}_{2:3}(R_1) = \sum\limits_{r_2 \in \{r_2, \neg r_2\}} P(r_2 \mid R_1) P(u_2 \mid r_2) \overrightarrow{b}_{3:3}(r_2)$$
+
+#### Case 1: Backward Message given Rain on Day 1 ($R_1 = r_1$)
+$$\begin{alignat*}{4}
+&& \overrightarrow{b}_{2:3}(r_1) &= P(r_2 \mid r_1) P(u_2 \mid r_2) \overrightarrow{b}_{3:3}(r_2) + P(\neg r_2 \mid r_1) P(u_2 \mid \neg r_2) \overrightarrow{b}_{3:3}(\neg r_2) && \text{Expand summation over Day 2 states} \\
+&& &= (0.70) \cdot (0.90) \cdot (0.31) + (0.30) \cdot (0.20) \cdot (0.59) && \text{Substitute transition, sensor, and } \overrightarrow{b}_{3:3} \text{ values} \\
+&& &= 0.1953 + 0.0354 && \text{Multiply individual branch likelihoods} \\
+&& &= 0.2307 && \text{Sum branch likelihoods (presented as 0.2301 in lecture due to rounding)} \\
+\end{alignat*}$$
+
+#### Case 2: Backward Message given No Rain on Day 1 ($R_1 = \neg r_1$)
+$$\begin{alignat*}{4}
+&& \overrightarrow{b}_{2:3}(\neg r_1) &= P(r_2 \mid \neg r_1) P(u_2 \mid r_2) \overrightarrow{b}_{3:3}(r_2) + P(\neg r_2 \mid \neg r_1) P(u_2 \mid \neg r_2) \overrightarrow{b}_{3:3}(\neg r_2) && \text{Expand summation over Day 2 states} \\
+&& &= (0.30) \cdot (0.90) \cdot (0.31) + (0.70) \cdot (0.20) \cdot (0.59) && \text{Substitute transition, sensor, and } \overrightarrow{b}_{3:3} \text{ values} \\
+&& &= 0.0837 + 0.0826 && \text{Multiply individual branch likelihoods} \\
+&& &= 0.1663 && \text{Sum branch likelihoods} \\
+\end{alignat*}$$
+
+Thus, the backward message vector at Day 1 is:
+$$\overrightarrow{b}_{2:3} \approx \langle 0.2307, 0.1663 \rangle$$
+
+### 3.5.5 Smoothed Estimate Computation for Day 2 ($P(R_2 \mid u_1, u_2, \neg u_3)$)
+We now fuse the forward filtering belief at Day 2 ($\overrightarrow{f}_{1:2}$) with the backward message from Day 3 ($\overrightarrow{b}_{3:3}$) to find the smoothed posterior $P(R_2 \mid u_1, u_2, \neg u_3)$:
+
+$$\begin{alignat*}{4}
+&& P(R_2 \mid u_1, u_2, \neg u_3) &= \alpha \left( \overrightarrow{f}_{1:2} \times \overrightarrow{b}_{3:3} \right) && \text{Pointwise product of forward and backward messages} \\
+&& &= \alpha \langle P(r_2 \mid u_1, u_2) \cdot \overrightarrow{b}_{3:3}(r_2), \; P(\neg r_2 \mid u_1, u_2) \cdot \overrightarrow{b}_{3:3}(\neg r_2) \rangle && \text{Expand vector components} \\
+&& &= \alpha \langle (0.8834) \cdot (0.31), \; (0.1166) \cdot (0.59) \rangle && \text{Substitute forward belief and backward message} \\
+&& &\approx \alpha \langle 0.27385, \; 0.06879 \rangle && \text{Unnormalized posterior joint values} \\
+\end{alignat*}$$
+
+#### Normalization
+We compute the scalar normalization factor $\alpha$:
+$$\alpha = \dfrac{1}{0.27385 + 0.06879} = \dfrac{1}{0.34264} \approx 2.9185$$
+
+Applying $\alpha$:
+$$\begin{alignat*}{4}
+&& P(r_2 \mid u_1, u_2, \neg u_3) &= \dfrac{0.27385}{0.34264} \approx 0.7993 \approx 0.799 && \text{Compute probability of Rain on Day 2 in hindsight} \\
+&& P(\neg r_2 \mid u_1, u_2, \neg u_3) &= \dfrac{0.06879}{0.34264} \approx 0.2007 \approx 0.201 && \text{Compute probability of No Rain on Day 2 in hindsight} \\
+\end{alignat*}$$
+
+Thus, the smoothed belief state at Day 2 is:
+$$P(R_2 \mid u_1, u_2, \neg u_3) \approx \langle 0.799, 0.201 \rangle$$
+
+### 3.5.6 Comparative Analysis: Filtered Belief vs. Smoothed Belief
+Comparing the belief at Day 2 before and after incorporating Day 3 evidence highlights the exact power of smoothing:
+
+| State | Real-Time Filtered Belief $P(R_2 \mid u_1, u_2)$ | Retrospective Smoothed Belief $P(R_2 \mid u_1, u_2, \neg u_3)$ | Net Impact of Future Observation $\neg u_3$ |
+| :--- | :--- | :--- | :--- |
+| **Rain ($r_2$)** | **0.883** (88.3%) | **0.799** (79.9%) | **-8.4% drop** in rain confidence |
+| **No Rain ($\neg r_2$)** | **0.117** (11.7%) | **0.201** (20.1%) | **+8.4% increase** in dry confidence |
+
+#### Key Insights
+1. **Retrospective Correction**: On Day 2, having seen umbrellas on two consecutive days, the guard was 88.3% confident that it was raining outside. However, when the director arrived on Day 3 *without* an umbrella ($\neg u_3$), the algorithm updated its assessment of Day 2 backward in time. Because weather exhibits temporal continuity, dry weather on Day 3 makes it more plausible that the weather was already drying up on Day 2.
+2. **Robustness Against Over-reaction**: While the confidence in rain dropped from 88.3% to 79.9%, it remained high (~80%). The algorithm did not wildly assume Day 2 was sunny simply because Day 3 was sunny; rather, it balanced the positive evidence of Days 1 and 2 against the negative evidence of Day 3 through Bayes' rule.
+3. **Accuracy Advantage**: Incorporating evidence from both the past and the future provides a fundamentally more reliable and less noisy assessment of historical truth than filtering alone.
