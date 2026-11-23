@@ -544,26 +544,33 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 #### Justification of Factorization Steps via Bayes Net d-Separation
-1. **Conditional Independence of $\overrightarrow{X}_k$ given $\overrightarrow{X}_{k+1}$**:
-   In the DAG, path $\overrightarrow{X}_k \rightarrow \overrightarrow{X}_{k+1} \rightarrow \dots \rightarrow \overrightarrow{E}_{k+1:t}$ is a causal chain. Conditioning on $\overrightarrow{X}_{k+1}$ blocks all paths from $\overrightarrow{X}_k$ to future evidence:
-   $$(\overrightarrow{E}_{k+1}, \overrightarrow{E}_{k+2:t}) \perp \overrightarrow{X}_k \mid \overrightarrow{X}_{k+1} \implies P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}, \overrightarrow{X}_k) = P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1})$$
+1. **Conditional Independence of $\overrightarrow{X}_k$ given $\overrightarrow{X}\_{k+1}$**:
 
-2. **Conditional Independence of $\overrightarrow{E}_{k+1}$ and $\overrightarrow{E}_{k+2:t}$ given $\overrightarrow{X}_{k+1}$**:
-   The node $\overrightarrow{X}_{k+1}$ acts as a common cause branching into sensor observation $\overrightarrow{E}_{k+1}$ ($\overrightarrow{X}_{k+1} \rightarrow \overrightarrow{E}_{k+1}$) and future state transitions ($\overrightarrow{X}_{k+1} \rightarrow \overrightarrow{X}_{k+2} \rightarrow \dots \rightarrow \overrightarrow{E}_{k+2:t}$). Conditioning on $\overrightarrow{X}_{k+1}$ blocks this fork structure:
-   $$\overrightarrow{E}_{k+1} \perp \overrightarrow{E}_{k+2:t} \mid \overrightarrow{X}_{k+1} \implies P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) = P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1})$$
+   In the DAG, path $\overrightarrow{X}_k \rightarrow \overrightarrow{X}\_{k+1} \rightarrow \dots \rightarrow \overrightarrow{E}\_{k+1:t}$ is a causal chain. Conditioning on $\overrightarrow{X}\_{k+1}$ blocks all paths from $\overrightarrow{X}_k$ to future evidence:
 
-Recognizing that $P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) = \overrightarrow{b}_{k+2:t}(\overrightarrow{x}_{k+1})$, we obtain the **Master Backward Recursion Equation**:
+$$(\overrightarrow{E}_{k+1}, \overrightarrow{E}_{k+2:t}) \perp \overrightarrow{X}_k \mid \overrightarrow{X}_{k+1} \implies P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}, \overrightarrow{X}_k) = P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1})$$
+
+2. **Conditional Independence of $\overrightarrow{E}\_{k+1}$ and $\overrightarrow{E}\_{k+2:t}$ given $\overrightarrow{X}_{k+1}$**:
+
+   The node $\overrightarrow{X}\_{k+1}$ acts as a common cause branching into sensor observation $\overrightarrow{E}\_{k+1}$ ($\overrightarrow{X}\_{k+1} \rightarrow \overrightarrow{E}\_{k+1}$) and future state transitions ($\overrightarrow{X}\_{k+1} \rightarrow \overrightarrow{X}\_{k+2} \rightarrow \dots \rightarrow \overrightarrow{E}\_{k+2:t} $). Conditioning on $\overrightarrow{X}\_{k+1}$ blocks this fork structure:
+
+$$\overrightarrow{E}_{k+1} \perp \overrightarrow{E}_{k+2:t} \mid \overrightarrow{X}_{k+1} \implies P(\overrightarrow{e}_{k+1}, \overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1}) = P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) P(\overrightarrow{e}_{k+2:t} \mid \overrightarrow{x}_{k+1})$$
+
+Recognizing that $P(\overrightarrow{e}\_{k+2:t} \mid \overrightarrow{x}\_{k+1}) = \overrightarrow{b}\_{k+2:t}(\overrightarrow{x}\_{k+1})$, we obtain the **Master Backward Recursion Equation**:
+
 $$\overrightarrow{b}_{k+1:t}(\overrightarrow{X}_k) = \sum\limits_{\overrightarrow{x}_{k+1}} P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k) P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1}) \overrightarrow{b}_{k+2:t}(\overrightarrow{x}_{k+1})$$
 
 #### Computer Science Intuition: Anatomy of the Backward Step
-To compute how evidence after time $k$ informs state $\overrightarrow{X}_k$, we sum across every candidate future state $\overrightarrow{x}_{k+1}$ the product of three distinct terms:
-1. **Transition Probability** $P(\overrightarrow{x}_{k+1} \mid \overrightarrow{X}_k)$: How likely is the physical transition from $\overrightarrow{X}_k$ to $\overrightarrow{x}_{k+1}$?
-2. **Sensor Likelihood** $P(\overrightarrow{e}_{k+1} \mid \overrightarrow{x}_{k+1})$: How well does candidate state $\overrightarrow{x}_{k+1}$ explain the immediate observation $\overrightarrow{e}_{k+1}$?
-3. **Future Evidence Message** $\overrightarrow{b}_{k+2:t}(\overrightarrow{x}_{k+1})$: How well does candidate state $\overrightarrow{x}_{k+1}$ explain all remaining downstream observations $\overrightarrow{e}_{k+2:t}$?
+To compute how evidence after time $k$ informs state $\overrightarrow{X}_k$, we sum across every candidate future state $\overrightarrow{x}\_{k+1}$ the product of three distinct terms:
+1. **Transition Probability** $P(\overrightarrow{x}\_{k+1} \mid \overrightarrow{X}_k)$: How likely is the physical transition from $\overrightarrow{X}_k$ to $\overrightarrow{x}\_{k+1}$?
+2. **Sensor Likelihood** $P(\overrightarrow{e}\_{k+1} \mid \overrightarrow{x}\_{k+1})$: How well does candidate state $\overrightarrow{x}\_{k+1}$ explain the immediate observation $\overrightarrow{e}\_{k+1}$?
+3. **Future Evidence Message** $\overrightarrow{b}\_{k+2:t}(\overrightarrow{x}\_{k+1})$: How well does candidate state $\overrightarrow{x}\_{k+1}$ explain all remaining downstream observations $\overrightarrow{e}\_{k+2:t}$?
 
 In matrix notation, this corresponds to a matrix-vector product:
-$$\overrightarrow{b}_{k+1:t} = \overrightarrow{T} \left( \overrightarrow{O}_{k+1} \overrightarrow{b}_{k+2:t} \right)$$
-where $\overrightarrow{T}$ is the transition matrix and $\overrightarrow{O}_{k+1}$ is a diagonal matrix containing the sensor likelihoods for observation $\overrightarrow{e}_{k+1}$.
+
+$$\overrightarrow{b}\_{k+1:t} = \overrightarrow{T} \left( \overrightarrow{O}\_{k+1} \overrightarrow{b}\_{k+2:t} \right)$$
+
+where $\overrightarrow{T}$ is the transition matrix and $\overrightarrow{O}\_{k+1}$ is a diagonal matrix containing the sensor likelihoods for observation $\overrightarrow{e}\_{k+1}$.
 
 ## 3.4 Combined Smoothing Formulation (Forward-Backward Pointwise Fusion)
 
@@ -573,9 +580,12 @@ Once the forward message $\overrightarrow{f}_{1:k} = P(\overrightarrow{X}_k \mid
 $$P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) = \alpha \left( \overrightarrow{f}_{1:k} \times \overrightarrow{b}_{k+1:t} \right)$$
 
 For each individual discrete state value $x_k$:
-$$P(x_k \mid \overrightarrow{e}_{1:t}) = \alpha P(x_k \mid \overrightarrow{e}_{1:k}) P(\overrightarrow{e}_{k+1:t} \mid x_k)$$
+
+$$P(x_k \mid \overrightarrow{e}\_{1:t}) = \alpha P(x_k \mid \overrightarrow{e}\_{1:k}) P(\overrightarrow{e}\_{k+1:t} \mid x_k)$$
+
 where $\alpha$ is the normalization constant enforcing that the posterior probabilities sum to $1$:
-$$\alpha = \dfrac{1}{\sum\limits_{x_k} P(x_k \mid \overrightarrow{e}_{1:k}) P(\overrightarrow{e}_{k+1:t} \mid x_k)}$$
+
+$$\alpha = \dfrac{1}{\sum\limits_{x_k} P(x_k \mid \overrightarrow{e}\_{1:k}) P(\overrightarrow{e}\_{k+1:t} \mid x_k)}$$
 
 ### 3.4.2 Intuitive Interpretation of Message Fusion
 * **The Forward Message** $\overrightarrow{f}_{1:k}$ acts as the **prior belief** about $\overrightarrow{X}_k$ based strictly on historical context up to that point.
