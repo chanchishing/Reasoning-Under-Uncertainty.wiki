@@ -504,14 +504,15 @@ This proves that the joint posterior factors into the exact product of two decou
 
 ## 3.3 The Backward Message ($\overrightarrow{b}_{k+1:t}$)
 
-### 3.3.1 Formal Definition and Semantics ($P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$)
-The backward message at time slice $k$, denoted as $\overrightarrow{b}_{k+1:t}$, is defined as the conditional probability of witnessing the downstream evidence sequence $\overrightarrow{e}_{k+1:t}$ given the hidden state $\overrightarrow{X}_k$:
-$$\overrightarrow{b}_{k+1:t}(\overrightarrow{X}_k) = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$$
+### 3.3.1 Formal Definition and Semantics ($P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k) $)
+The backward message at time slice $k$, denoted as $\overrightarrow{b}\_{k+1:t}$, is defined as the conditional probability of witnessing the downstream evidence sequence $\overrightarrow{e}\_{k+1:t}$ given the hidden state $\overrightarrow{X}_k$:
+
+$$\overrightarrow{b}\_{k+1:t}(\overrightarrow{X}_k) = P(\overrightarrow{e}\_{k+1:t} \mid \overrightarrow{X}_k)$$
 
 #### Essential Semantics
-* Notice that $\overrightarrow{b}_{k+1:t}$ is **not** a probability distribution over states $\overrightarrow{X}_k$; the state variable $\overrightarrow{X}_k$ appears on the *right-hand side* of the conditioning bar ($P(\text{evidence} \mid \text{state})$).
+* Notice that $\overrightarrow{b}_{k+1:t}$ is **not** a probability distribution over states $\overrightarrow{X}_k$; the state variable $\overrightarrow{X}_k$ appears on the *right-hand side* of the conditioning bar ($P(\text{evidence} \mid \text{state}) $).
 * Instead, $\overrightarrow{b}_{k+1:t}$ is a **likelihood vector** over candidate values of $\overrightarrow{X}_k$. Its elements do not sum to $1$.
-* Each component answers the diagnostic question: *"Assuming the system was truly in state $\overrightarrow{X}_k = x_k$, how likely is it that the future evidence stream $\overrightarrow{e}_{k+1:t}$ would subsequently unfold?"*
+* Each component answers the diagnostic question: "Assuming the system was truly in state $\overrightarrow{X}_k = x_k$, how likely is it that the future evidence stream $\overrightarrow{e}\_{k+1:t}$ would subsequently unfold?"
 
 ### 3.3.2 Terminal Boundary Initialization at Sequence Horizon ($t$)
 The backward message is computed recursively starting from the end of the evidence sequence at time $t$ and marching backward step-by-step ($k = t-1, t-2, \dots, 0$).
