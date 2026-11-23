@@ -475,7 +475,7 @@ Thus, the target smoothing query is rewritten as:
 
 $$P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) = P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k}, \overrightarrow{e}_{k+1:t})$$
 
-### 3.2.2 Rigorous Bayes Net Proof of Smoothing Factorization ($\overrightarrow{E}_{k+1:t} \perp \overrightarrow{E}_{1:k} \mid \overrightarrow{X}_k$)
+### 3.2.2 Rigorous Bayes Net Proof of Smoothing Factorization ($\overrightarrow{E}\_{k+1:t} \perp \overrightarrow{E}\_{1:k} \mid \overrightarrow{X}_k $)
 The lecture states that the smoothed posterior is proportional to the product of the forward message and the backward message. Here, we supplement the rigorous mathematical proof from first principles of Bayesian networks, demonstrating why conditioning on the hidden state $\overrightarrow{X}_k$ completely decouples future evidence from past evidence.
 
 $$\begin{alignat*}{4}
