@@ -102,10 +102,10 @@ graph TD
 
 | Inference Task | Mathematical Query Form | Horizon Relationship | Computational Engine | Key Practical Characteristic |
 | :--- | :--- | :--- | :--- | :--- |
-| **Filtering** | $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$ | $k = t$ | Online Forward Recursion (Predict + Update) | Real-time tracking; constant $O(1)$ time and $O(\|\overrightarrow{X}\|)$ memory per step |
-| **Prediction** | $P(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t})$ | $k = t + h$ ($h > 0$) | Repeated Matrix Multiplication (Transition Only) | Forward forecasting without observations; decays asymptotically to stationary distribution $\overrightarrow{\pi}_\infty$ |
-| **Smoothing** | $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t})$ | $k < t$ ($0 \le k < t$) | Forward-Backward Message Fusion | Retrospective analysis; incorporates future evidence to filter measurement noise |
-| **Most Likely Explanation** | $\operatorname{argmax}\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$ | Joint Sequence $1:t$ | Viterbi Dynamic Programming (Max-Product) | Global sequence decoding; avoids generating mutually inconsistent independent state estimates |
+| **Filtering** | $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ | $k = t$ | Online Forward Recursion (Predict + Update) | Real-time tracking; constant $O(1)$ time and $O(\|\overrightarrow{X}\|)$ memory per step |
+| **Prediction** | $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}_{1:t})$ | $k = t + h$ ($h > 0$) | Repeated Matrix Multiplication (Transition Only) | Forward forecasting without observations; decays asymptotically to stationary distribution $\overrightarrow{\pi}_\infty$ |
+| **Smoothing** | $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ | $k < t$ ($0 \le k < t$) | Forward-Backward Message Fusion | Retrospective analysis; incorporates future evidence to filter measurement noise |
+| **Most Likely Explanation** | $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}~P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ | Joint Sequence $1:t$ | Viterbi Dynamic Programming (Max-Product) | Global sequence decoding; avoids generating mutually inconsistent independent state estimates |
 
 ## 1.3 Real-World Application Domains
 
