@@ -276,10 +276,18 @@ When new sensor observations are available (filtering), each observation injects
 
 ### 2.3.2 Convergence to the Stationary Distribution ($\overrightarrow{\pi}_\infty$)
 A discrete-time Markov chain with transition matrix $\overrightarrow{T}$ possesses a **stationary distribution** $\overrightarrow{\pi}_\infty$ satisfying:
+
 $$\overrightarrow{\pi}_\infty = \overrightarrow{\pi}_\infty \overrightarrow{T} \quad \text{subject to } \sum\limits_{i} \pi_i = 1$$
 
 Under the Perron-Frobenius theorem for regular Markov chains (chains that are irreducible and aperiodic):
-$$\lim\limits_{k \to \infty} \overrightarrow{T}^k = \begin{bmatrix} \overrightarrow{\pi}_\infty \\ \overrightarrow{\pi}_\infty \\ \vdots \\ \overrightarrow{\pi}_\infty \end{bmatrix}$$
+
+$$\lim\limits_{k \to \infty} \overrightarrow{T}^k = \begin{bmatrix} 
+                                                    \overrightarrow{\pi}_\infty \\
+                                                    \overrightarrow{\pi}_\infty \\
+                                                    \vdots \\
+                                                    \overrightarrow{\pi}_\infty
+                                                    \end{bmatrix}$$
+
 Every row of the limiting transition matrix becomes identical to the stationary distribution vector $\overrightarrow{\pi}_\infty$.
 
 Therefore, regardless of how strong or definitive the historical evidence $\overrightarrow{e}_{1:t}$ was at time $t$:
