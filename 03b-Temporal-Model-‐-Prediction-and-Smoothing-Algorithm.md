@@ -871,9 +871,9 @@ graph TD
 
 ### 4.2.4 Space-Time Trade-Off: Fixed-Lag Smoothing
 When operating in real-time streaming environments with limited memory, caching the entire history of length $t$ ($O(t \cdot S)$ space) is impossible as $t \to \infty$. **Fixed-Lag Smoothing** provides an intermediate trade-off:
-* The query focuses on estimating the state at a constant lag $d$ behind real time: $P(\overrightarrow{X}_{t-d} \mid \overrightarrow{e}_{1:t})$.
+* The query focuses on estimating the state at a constant lag $d$ behind real time: $P(\overrightarrow{X}\_{t-d} \mid \overrightarrow{e}\_{1:t})$.
 * The backward pass is executed only across a sliding window of fixed depth $d$: from time $t$ back to $t-d$.
 * **Time Complexity**: $O(d \cdot S^2)$ per time step.
 * **Space Complexity**: $O(d \cdot S)$ constant memory, independent of total elapsed sequence time $t$.
-* As $d$ increases, the smoothed estimate rapidly converges to the fully smoothed estimate because observations beyond horizon $t-d+k$ have exponentially diminishing influence on state $\overrightarrow{X}_{t-d}$.
+* As $d$ increases, the smoothed estimate rapidly converges to the fully smoothed estimate because observations beyond horizon $t-d+k$ have exponentially diminishing influence on state $\overrightarrow{X}\_{t-d}$.
 
