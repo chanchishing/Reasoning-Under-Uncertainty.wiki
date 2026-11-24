@@ -595,7 +595,7 @@ $$\alpha = \dfrac{1}{\sum\limits_{x_k} P(x_k \mid \overrightarrow{e}\_{1:k}) P(\
 ## 3.5 End-to-End Numerical Walkthrough: The Rain-Umbrella Model
 
 ### 3.5.1 Scenario Setup and Model Parameters
-To make the mechanics concrete, we walk through the exact 3-day Rain-Umbrella scenario presented in lecture `02 Inference in Temporal Models-Smoothing.mp4`.
+To make the mechanics concrete, we walk through the exact 3-day Rain-Umbrella scenario presented in Module 02a.
 
 #### Model Definition
 * **State variable**: $R_t \in \{r_t, \neg r_t\}$ (where $r_t$ denotes Rain, $\neg r_t$ denotes No Rain).
@@ -646,7 +646,7 @@ Thus, the backward message vector at Day 2 is:
 $$\overrightarrow{b}_{3:3} = \langle 0.31, 0.59 \rangle$$
 
 #### Domain Intuition
-Why is $\overrightarrow{b}_{3:3}(\neg r_2) = 0.59$ nearly double $\overrightarrow{b}_{3:3}(r_2) = 0.31$?
+Why is $\overrightarrow{b}\_{3:3}(\neg r_2) = 0.59$ nearly double $\overrightarrow{b}\_{3:3}(r_2) = 0.31$?
 If it did not rain on Day 2 ($\neg r_2$), the weather persistence makes it very likely to stay dry on Day 3 ($P(\neg r_3 \mid \neg r_2) = 0.70$). When it is dry on Day 3, the director is unlikely to bring an umbrella ($P(\neg u_3 \mid \neg r_3) = 0.80$). Thus, observing $\neg u_3$ on Day 3 is substantially more consistent with No Rain on Day 2 than with Rain on Day 2.
 
 ### 3.5.4 Backward Message Calculation for Day 1 ($\overrightarrow{b}_{2:3}$)
@@ -675,21 +675,23 @@ $$\begin{alignat*}{4}
 Thus, the backward message vector at Day 1 is:
 $$\overrightarrow{b}_{2:3} \approx \langle 0.2307, 0.1663 \rangle$$
 
-### 3.5.5 Smoothed Estimate Computation for Day 2 ($P(R_2 \mid u_1, u_2, \neg u_3)$)
-We now fuse the forward filtering belief at Day 2 ($\overrightarrow{f}_{1:2}$) with the backward message from Day 3 ($\overrightarrow{b}_{3:3}$) to find the smoothed posterior $P(R_2 \mid u_1, u_2, \neg u_3)$:
+### 3.5.5 Smoothed Estimate Computation for Day 2 ($P(R_2 \mid u_1, u_2, \neg u_3) $)
+We now fuse the forward filtering belief at Day 2 ($\overrightarrow{f}_{1:2}$) with the backward message from Day 3 ($\overrightarrow{b}\_{3:3}$) to find the smoothed posterior $P(R_2 \mid u_1, u_2, \neg u_3)$:
 
 $$\begin{alignat*}{4}
 && P(R_2 \mid u_1, u_2, \neg u_3) &= \alpha \left( \overrightarrow{f}_{1:2} \times \overrightarrow{b}_{3:3} \right) && \text{Pointwise product of forward and backward messages} \\
-&& &= \alpha \langle P(r_2 \mid u_1, u_2) \cdot \overrightarrow{b}_{3:3}(r_2), \; P(\neg r_2 \mid u_1, u_2) \cdot \overrightarrow{b}_{3:3}(\neg r_2) \rangle && \text{Expand vector components} \\
-&& &= \alpha \langle (0.8834) \cdot (0.31), \; (0.1166) \cdot (0.59) \rangle && \text{Substitute forward belief and backward message} \\
-&& &\approx \alpha \langle 0.27385, \; 0.06879 \rangle && \text{Unnormalized posterior joint values} \\
+&& &= \alpha \langle P(r_2 \mid u_1, u_2) \cdot \overrightarrow{b}_{3:3}(r_2), \\; P(\neg r_2 \mid u_1, u_2) \cdot \overrightarrow{b}_{3:3}(\neg r_2) \rangle && \text{Expand vector components} \\
+&& &= \alpha \langle (0.8834) \cdot (0.31), \\; (0.1166) \cdot (0.59) \rangle && \text{Substitute forward belief and backward message} \\
+&& &\approx \alpha \langle 0.27385, \\; 0.06879 \rangle && \text{Unnormalized posterior joint values} \\
 \end{alignat*}$$
 
 #### Normalization
 We compute the scalar normalization factor $\alpha$:
+
 $$\alpha = \dfrac{1}{0.27385 + 0.06879} = \dfrac{1}{0.34264} \approx 2.9185$$
 
 Applying $\alpha$:
+
 $$\begin{alignat*}{4}
 && P(r_2 \mid u_1, u_2, \neg u_3) &= \dfrac{0.27385}{0.34264} \approx 0.7993 \approx 0.799 && \text{Compute probability of Rain on Day 2 in hindsight} \\
 && P(\neg r_2 \mid u_1, u_2, \neg u_3) &= \dfrac{0.06879}{0.34264} \approx 0.2007 \approx 0.201 && \text{Compute probability of No Rain on Day 2 in hindsight} \\
