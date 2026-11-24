@@ -712,3 +712,168 @@ Comparing the belief at Day 2 before and after incorporating Day 3 evidence high
 1. **Retrospective Correction**: On Day 2, having seen umbrellas on two consecutive days, the guard was 88.3% confident that it was raining outside. However, when the director arrived on Day 3 *without* an umbrella ($\neg u_3$), the algorithm updated its assessment of Day 2 backward in time. Because weather exhibits temporal continuity, dry weather on Day 3 makes it more plausible that the weather was already drying up on Day 2.
 2. **Robustness Against Over-reaction**: While the confidence in rain dropped from 88.3% to 79.9%, it remained high (~80%). The algorithm did not wildly assume Day 2 was sunny simply because Day 3 was sunny; rather, it balanced the positive evidence of Days 1 and 2 against the negative evidence of Day 3 through Bayes' rule.
 3. **Accuracy Advantage**: Incorporating evidence from both the past and the future provides a fundamentally more reliable and less noisy assessment of historical truth than filtering alone.
+
+# 4. Comparative Synthesis and Computational Analysis
+
+## 4.1 Structural Matrix: Filtering vs. Prediction vs. Smoothing
+
+### 4.1.1 Formal Comparative Taxonomy
+Temporal probabilistic reasoning encompasses four primary inference tasks defined by the relationship between the target query index ($k$) and the observation horizon ($t$). Having established the algorithmic formulation of filtering in Module 3a, alongside multi-step prediction and forward-backward smoothing in Module 3b, we can synthesize their mathematical, operational, and computational distinctions into a unified taxonomy:
+
+| Dimension | Filtering (Module 3a) | Multi-Step Prediction (Module 3b) | Fixed-Interval Smoothing (Module 3b) | Most Likely Explanation (Module 3c Preview) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Query Horizon** | $k = t$ | $k = t + h \quad (h \ge 1)$ | $k < t \quad (0 \le k < t)$ | $1:t$ (Entire State Trajectory) |
+| **Formal Objective** | $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$ | $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ | $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ | $\underset{\overrightarrow{x}\_{1:t}} {\text{argmax}}\\; P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ |
+| **Directional Flow** | Forward recursion only | Forward transition projection | Bidirectional: Forward $\times$ Backward | Forward dynamic programming with backpointers |
+| **Evidence Utilized** | Past and present ($\overrightarrow{e}_{1:t}$) | Past and present ($\overrightarrow{e}_{1:t}$) | Past, present, and future ($\overrightarrow{e}_{1:t}$) | All evidence across trajectory ($\overrightarrow{e}_{1:t}$) |
+| **Observation Handling** | Predict-Update cycle | Transition only (zero sensor updates) | Forward sensor update $+$ Backward sensor likelihood | Joint path likelihood maximization |
+| **Algorithmic Engine** | Forward algorithm | Matrix exponentiation / Chapman-Kolmogorov | Forward-Backward algorithm | Viterbi algorithm |
+| **Time Complexity** | $O(S^2)$ per incoming time step | $O(h \cdot S^2)$ or $O(S^3 \log h)$ via binary powering | $O(t \cdot S^2)$ for sequence of length $t$ | $O(t \cdot S^2)$ for sequence of length $t$ |
+| **Space Complexity** | $O(S)$ constant memory | $O(S)$ constant memory | $O(t \cdot S)$ (requires caching forward passes) | $O(t \cdot S)$ (requires backpointer trellis) |
+| **Primary Output** | State belief distribution at present | Forecasted belief distribution at future | Refined posterior distribution in hindsight | Globally optimal state sequence path |
+
+### 4.1.2 Algorithmic Message Flow Comparison
+The directional flow of information distinguishes each temporal inference architecture. The structural topology of information propagation across the unrolled time slices is illustrated below:
+
+```mermaid
+graph TD
+    subgraph Legend["Message Flow Representations"]
+        FWD["Forward Message: f_1:t (Filtering Pass)"]
+        PRED["Projection Operator: T^h (Multi-Step Transition)"]
+        BWD["Backward Message: b_k+1:t (Likelihood Pass)"]
+    end
+
+    subgraph FilteringFlow["Filtering: Real-Time Tracking (k = t)"]
+        F_X0["X_0"] -->|f_1| F_X1["X_1"]
+        F_X1 -->|f_2| F_X2["X_2"]
+        F_X2 -->|f_t| F_Xt["X_t: P(X_t | e_1:t)"]
+        F_E1["e_1"] -.-> F_X1
+        F_E2["e_2"] -.-> F_X2
+        F_Et["e_t"] -.-> F_Xt
+    end
+
+    subgraph PredictionFlow["Prediction: Forward Forecasting (k = t + h)"]
+        P_Xt["X_t: Belief B_t"] -->|T| P_Xtp1["X_t+1"]
+        P_Xtp1 -->|T| P_Xtp2["X_t+2"]
+        P_Xtp2 -->|T^h| P_Xtph["X_t+h: P(X_t+h | e_1:t)"]
+        P_NoObs["No Future Observations (E_t+1:t+h Unobserved)"] -.-> P_Xtph
+    end
+
+    subgraph SmoothingFlow["Smoothing: Retrospective Reconstruction (k < t)"]
+        S_Xk["Target State X_k"]
+        S_Fwd["Forward Pass: f_1:k"] -->|Pointwise Product \\cdot| S_Fuse["Fused Posterior: P(X_k | e_1:t)"]
+        S_Bwd["Backward Pass: b_k+1:t"] -->|Pointwise Product \\cdot| S_Fuse
+        S_Norm["Normalizer: \\alpha"] --> S_Fuse
+    end
+```
+
+## 4.2 Time and Space Complexity Analysis of the Forward-Backward Procedure
+
+### 4.2.1 Parameter Definitions
+Let:
+* $t$: Total duration (number of discrete time slices) in the observed sequence.
+* $S = |\mathcal{X}|$: State cardinality (number of discrete values taken by hidden state $\overrightarrow{X}$).
+* $E = |\mathcal{E}|$: Evidence cardinality (number of possible values emitted by sensor $\overrightarrow{E}$).
+
+### 4.2.2 Single-Point Smoothing Complexity
+Consider computing the smoothed distribution for a single historical time slice $k \in \{0, 1, \dots, t-1\}$:
+
+$$P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t}) = \alpha \left( \overrightarrow{f}\_{1:k} \times \overrightarrow{b}\_{k+1:t} \right)$$
+
+1. **Forward Message Calculation ($\overrightarrow{f}_{1:k}$)**:
+   * Requires executing $k$ sequential filtering steps from time $0$ to time $k$.
+   * Each filtering step computes a vector-matrix multiplication involving $S$ states transitioning to $S$ states:
+
+     $$\overrightarrow{f}\_{1:i} = \alpha \overrightarrow{O}_i \left( \overrightarrow{T}^T \overrightarrow{f}\_{1:i-1} \right)$$
+
+   * Matrix-vector product $\overrightarrow{T}^T \overrightarrow{f}_{1:i-1}$ requires $S^2$ scalar multiplications and additions.
+   * Elementwise sensor weighting by $\overrightarrow{O}_i$ requires $S$ operations.
+   * Normalization requires $S$ operations.
+   * Running from $i = 1$ to $k$ yields a time complexity of:
+
+     $$\sum\limits_{i=1}^k O(S^2) = O(k \cdot S^2)$$
+
+2. **Backward Message Calculation ($\overrightarrow{b}_{k+1:t}$)**:
+   * Requires executing $t - k$ backward recursion steps from terminal boundary $t$ down to $k$.
+   * Each backward step computes:
+
+     $$\overrightarrow{b}\_{i:t} = \overrightarrow{T} \left( \overrightarrow{O}_i \overrightarrow{b}\_{i+1:t} \right)$$
+
+   * Diagonal matrix-vector product $\overrightarrow{O}_i \overrightarrow{b}\_{i+1:t}$ requires $S$ operations.
+   * Matrix multiplication by transition model $\overrightarrow{T}$ requires $S^2$ operations.
+   * Running from $i = t$ down to $k+1$ yields a time complexity of:
+
+     $$\sum\limits_{i=k+1}^t O(S^2) = O((t - k) \cdot S^2)$$
+
+3. **Message Fusion and Normalization**:
+   * Pointwise vector multiplication $\overrightarrow{f}\_{1:k} \times \overrightarrow{b}\_{k+1:t}$ requires $S$ operations.
+   * Computing scalar sum $\sum\limits_{i=1}^S f\_{1:k}(i) b\_{k+1:t}(i)$ and dividing requires $2S$ operations.
+   * Overall fusion complexity: $O(S)$.
+
+4. **Total Time for Single-Point Smoothing**:
+   $$T_{\text{single}} = O(k \cdot S^2) + O((t - k) \cdot S^2) + O(S) = O(t \cdot S^2)$$
+
+5. **Space Complexity for Single-Point Smoothing**:
+   * If only state $k$ is queried, the forward pass does not need to retain intermediate vectors $\overrightarrow{f}\_{1:1}, \dots, \overrightarrow{f}\_{1:k-1}$; it only retains the current running vector $\overrightarrow{f}$, requiring $O(S)$ memory.
+   * Similarly, the backward pass only retains running vector $\overrightarrow{b}$, requiring $O(S)$ memory.
+   * Total working memory: $O(S)$.
+
+### 4.2.3 All-Points Smoothing Complexity (The Complete Sequence)
+In practical applications (such as speech acoustic re-scoring or offline robotics trajectory reconstruction), the agent must evaluate the smoothed distribution for **every** time step $k \in \{0, 1, \dots, t\}$:
+
+#### 1. Naive Independent Evaluation (Inefficient Approach)
+If single-point smoothing is invoked independently for each $k \in \{0, 1, \dots, t\}$ from scratch:
+$$T_{\text{naive}} = \sum\limits_{k=0}^t O(t \cdot S^2) = O(t^2 \cdot S^2)$$
+For long temporal sequences (e.g., $t = 10{,}000$ audio frames), quadratic time $O(t^2)$ is computationally prohibitive.
+
+#### 2. Dynamic Programming with Caching (Standard Forward-Backward Algorithm)
+The Forward-Backward algorithm optimizes sequence-wide smoothing to linear time $O(t \cdot S^2)$ by decoupling the passes via dynamic programming:
+
+```mermaid
+graph TD
+    subgraph Pass1["Phase 1: Forward Filtering Pass with Caching"]
+        F0["Compute f_0"] --> F1["Compute f_1:1 & Cache"]
+        F1 --> F2["Compute f_1:2 & Cache"]
+        F2 --> Fk["Compute f_1:k & Cache"]
+        Fk --> Ft["Compute f_1:t & Cache"]
+    end
+
+    subgraph Pass2["Phase 2: Backward Recursion & On-the-Fly Fusion"]
+        InitB["Initialize b_t+1:t = 1"] --> FuseT["Fuse b_t+1:t \\times Cached f_1:t \\to P(X_t | e_1:t)"]
+        FuseT --> StepB["Compute b_t:t from b_t+1:t"]
+        StepB --> FuseTm1["Fuse b_t:t \\times Cached f_1:t-1 \\to P(X_t-1 | e_1:t)"]
+        FuseTm1 --> StepBk["Step backward to b_k+1:t"]
+        StepBk --> FuseK["Fuse b_k+1:t \\times Cached f_1:k \\to P(X_k | e_1:t)"]
+    end
+```
+
+* **Phase 1 (Forward Pass)**:
+  * Compute $\overrightarrow{f}_{1:k}$ sequentially for $k = 1, 2, \dots, t$.
+  * Store each vector in a memory array: $\text{cache}[k] \leftarrow \overrightarrow{f}_{1:k}$.
+  * Time: $t$ steps $\times O(S^2) = O(t \cdot S^2)$.
+  * Space: Storing $t$ vectors of dimension $S$ requires $O(t \cdot S)$ memory.
+
+* **Phase 2 (Backward Pass with Simultaneous Fusion)**:
+  * Initialize $\overrightarrow{b}\_{t+1:t} = \overrightarrow{1}$.
+  * At step $t$: Fuse $\overrightarrow{b}\_{t+1:t}$ with cached $\overrightarrow{f}\_{1:t}$ to output $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$.
+  * For $k = t-1$ down to $0$:
+    1. Compute $\overrightarrow{b}\_{k+1:t} = \overrightarrow{T} \left( \overrightarrow{O}\_{k+1} \overrightarrow{b}\_{k+2:t} \right)$ ($O(S^2)$ operations).
+    2. Retrieve cached $\overrightarrow{f}\_{1:k}$.
+    3. Compute smoothed estimate $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t}) = \alpha \left( \overrightarrow{f}\_{1:k} \times \overrightarrow{b}\_{k+1:t} \right)$ ($O(S)$ operations).
+  * Time: $t$ steps $\times O(S^2) = O(t \cdot S^2)$.
+  * Space: The backward pass only requires a single running vector $\overrightarrow{b}$ of size $O(S)$, since past backward messages do not need to be retained once fused.
+
+* **Total Optimized Sequence Complexity**:
+
+  $$\text{Total Time} = O(t \cdot S^2) + O(t \cdot S^2) = O(t \cdot S^2)$$
+
+  $$\text{Total Space} = O(t \cdot S)$$
+
+### 4.2.4 Space-Time Trade-Off: Fixed-Lag Smoothing
+When operating in real-time streaming environments with limited memory, caching the entire history of length $t$ ($O(t \cdot S)$ space) is impossible as $t \to \infty$. **Fixed-Lag Smoothing** provides an intermediate trade-off:
+* The query focuses on estimating the state at a constant lag $d$ behind real time: $P(\overrightarrow{X}_{t-d} \mid \overrightarrow{e}_{1:t})$.
+* The backward pass is executed only across a sliding window of fixed depth $d$: from time $t$ back to $t-d$.
+* **Time Complexity**: $O(d \cdot S^2)$ per time step.
+* **Space Complexity**: $O(d \cdot S)$ constant memory, independent of total elapsed sequence time $t$.
+* As $d$ increases, the smoothed estimate rapidly converges to the fully smoothed estimate because observations beyond horizon $t-d+k$ have exponentially diminishing influence on state $\overrightarrow{X}_{t-d}$.
+
