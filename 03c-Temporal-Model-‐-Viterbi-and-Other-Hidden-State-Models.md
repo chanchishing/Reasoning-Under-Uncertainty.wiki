@@ -91,15 +91,15 @@ Let the unrolled temporal model encompass $t$ discrete time slices:
 
 The Maximum A Posteriori (MAP) sequence decoding objective is defined as:
 
-$$\overrightarrow{x}_{1:t}^* = \operatorname*{argmax}\limits_{x_1, x_2, \dots, x_t} P(x_1, x_2, \dots, x_t \mid \overrightarrow{e}_{1:t})$$
+$$\overrightarrow{x}\_{1:t}^* = \underset{x_1, x_2, \dots, x_t}{\text{argmax}}\\;P(x_1, x_2, \dots, x_t \mid \overrightarrow{e}\_{1:t})$$
 
 By Bayes' Rule:
 
 $$P(x_1, x_2, \dots, x_t \mid \overrightarrow{e}_{1:t}) = \dfrac{P(x_1, x_2, \dots, x_t, \overrightarrow{e}_{1:t})}{P(\overrightarrow{e}_{1:t})}$$
 
-Because the evidence sequence $\overrightarrow{e}_{1:t}$ is fixed and observed, the denominator $P(\overrightarrow{e}_{1:t})$ is a constant independent of the state trajectory $(x_1, \dots, x_t)$. Consequently, maximizing the conditional posterior probability is strictly equivalent to maximizing the full joint probability distribution:
+Because the evidence sequence $\overrightarrow{e}_{1:t}$ is fixed and observed, the denominator $P(\overrightarrow{e}\_{1:t})$ is a constant independent of the state trajectory $(x_1, \dots, x_t)$. Consequently, maximizing the conditional posterior probability is strictly equivalent to maximizing the full joint probability distribution:
 
-$$\overrightarrow{x}_{1:t}^* = \operatorname*{argmax}\limits_{x_1, x_2, \dots, x_t} P(x_1, x_2, \dots, x_t, \overrightarrow{e}_{1:t})$$
+$$\overrightarrow{x}\_{1:t}^* = \underset{x_1, x_2, \dots, x_t}{\text{argmax}}\\; P(x_1, x_2, \dots, x_t, \overrightarrow{e}_{1:t})$$
 
 ### 1.2.2 Bayes Net Joint Factorization and the Max-Product Principle
 In Module 3a (Section 3.2.1), we established that the full joint distribution of an unrolled first-order temporal Bayesian Network factors into the product of the initial prior distribution, the first-order Markov transition distributions, and the sensor observation likelihoods:
