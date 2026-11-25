@@ -23,8 +23,8 @@ $$\hat{x}_k = \underset{x_k}{\text{argmax}}\\;P(X_k = x_k \mid \overrightarrow{e
 This pointwise marginal maximization strategy suffers from a severe conceptual flaw: **the concatenated sequence of locally maximal states $(\hat{x}_1, \hat{x}_2, \dots, \hat{x}_t)$ may form an improbable or even physically impossible path.**
 
 Consider a simple two-state system with states $A$ and $B$, where physical transition dynamics dictate that state $A$ can never transition to state $A$ (i.e., $P(X_2 = A \mid X_1 = A) = 0$). Suppose evidence yields the following smoothed marginals at individual time steps:
-* At time $t=1$: $P(X_1 = A \mid \overrightarrow{e}_{1:2}) = 0.51$, $P(X_1 = B \mid \overrightarrow{e}_{1:2}) = 0.49 \implies \hat{x}_1 = A$
-* At time $t=2$: $P(X_2 = A \mid \overrightarrow{e}_{1:2}) = 0.51$, $P(X_2 = B \mid \overrightarrow{e}_{1:2}) = 0.49 \implies \hat{x}_2 = A$
+* At time $t=1$: $P(X_1 = A \mid \overrightarrow{e}\_{1:2}) = 0.51$, $P(X_1 = B \mid \overrightarrow{e}\_{1:2}) = 0.49 \implies \hat{x}_1 = A$
+* At time $t=2$: $P(X_2 = A \mid \overrightarrow{e}\_{1:2}) = 0.51$, $P(X_2 = B \mid \overrightarrow{e}\_{1:2}) = 0.49 \implies \hat{x}_2 = A$
 
 Concatenating the locally optimal marginal states yields the proposed sequence $(A, A)$. Yet the joint probability of this sequence is identically zero because the transition is physically forbidden:
 
@@ -32,7 +32,7 @@ $$P(X_1 = A, X_2 = A, \overrightarrow{e}_{1:2}) = P(X_1 = A) P(e_1 \mid A) \cdot
 
 Pointwise marginalization averages over all possible historical and future branches via summation, which obscures the sequential dependencies between adjacent states. To guarantee that a reconstructed sequence is globally consistent, physically admissible, and jointly optimal, we must solve the **joint Maximum A Posteriori (MAP) path decoding problem**.
 
-```
+```mermaid
 graph TD
     QueryGoal["Temporal Inference Goal"] --> MarginalBranch["Marginal Inference<br/>(Sum-Product)"]
     QueryGoal --> JointBranch["Joint Path Decoding<br/>(Max-Product)"]
@@ -77,7 +77,7 @@ $$P(\overrightarrow{e} \mid \text{"ice cream"}) \approx P(\overrightarrow{e} \mi
 
 To resolve this ambiguity, speech recognition systems integrate acoustic evidence with a **language model** (a Markov transition model encoding lexical syntax and word co-occurrence frequencies):
 1. **Acoustic Sensor Model $P(\overrightarrow{e}_t \mid X_t)$**: Quantifies how closely the audio frame matches candidate phonemes or words.
-2. **Language Transition Model $P(X_t \mid X_{t-1})$**: Quantifies the grammatical likelihood of word transitions (for instance, the transition $P(\text{scream} \mid \text{I})$ vs. $P(\text{cream} \mid \text{ice})$).
+2. **Language Transition Model $P(X_t \mid X\_{t-1})$**: Quantifies the grammatical likelihood of word transitions (for instance, the transition $P(\text{scream} \mid \text{I})$ vs. $P(\text{cream} \mid \text{ice}) $).
 3. **Prior Model $P(X_1)$**: Quantifies the unconditioned baseline frequency of candidate starting words.
 
 By combining the language model with acoustic sensor likelihoods across time, the Viterbi algorithm evaluates all candidate word trajectories and extracts the globally optimal linguistic interpretation.
