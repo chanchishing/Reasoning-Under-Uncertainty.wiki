@@ -4,20 +4,21 @@
 
 ### 1.1.1 Limitations of Pointwise Marginal Inference (Filtering/Smoothing) vs. Joint Path Decoding
 In Modules 3a and 3b, we examined three fundamental temporal probabilistic inference tasks:
-1. **Filtering (Tracking the Present)**: Computing the marginal distribution over the current state given evidence accumulated up to the present moment, $P(\overrightarrow{X}_t \mid \overrightarrow{e}_{1:t})$.
-2. **Prediction (Forecasting the Future)**: Computing the marginal distribution over a future state given evidence only up to the present, $P(\overrightarrow{X}_{t+h} \mid \overrightarrow{e}_{1:t})$ for $h > 0$.
-3. **Smoothing (Hindsight over the Past)**: Computing the retrospective marginal distribution over a past state given all evidence up to the current horizon, $P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t})$ for $0 \le k < t$.
+1. **Filtering (Tracking the Present)**: Computing the marginal distribution over the current state given evidence accumulated up to the present moment, $P(\overrightarrow{X}_t \mid \overrightarrow{e}\_{1:t})$.
+2. **Prediction (Forecasting the Future)**: Computing the marginal distribution over a future state given evidence only up to the present, $P(\overrightarrow{X}\_{t+h} \mid \overrightarrow{e}\_{1:t})$ for $h > 0$.
+3. **Smoothing (Hindsight over the Past)**: Computing the retrospective marginal distribution over a past state given all evidence up to the current horizon, $P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:t})$ for $0 \le k < t$.
 
 All three algorithms are **marginal inference** methods. They sum out (marginalize) all intermediate and alternative state variables to evaluate the probability of a single state variable at a specific time index $k$.
 
 However, in many critical artificial intelligence applications, an agent does not seek isolated marginal probabilities at disconnected time slices. Instead, the agent requires the single **most likely coherent trajectory or sequence of states** over time:
 
-$$\overrightarrow{x}_{1:t}^* = \operatorname*{argmax}\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t}) = \operatorname*{argmax}\limits_{x_1, x_2, \dots, x_t} P(x_1, x_2, \dots, x_t \mid \overrightarrow{e}_{1:t})$$
+$$\overrightarrow{x}_{1:t}^* = \underset{\overrightarrow{x}\_{1:t}}{\text{argmax}} \\; P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}_{1:t}) = \underset{x_1, x_2, \dots, x_t}{\text{argmax}} \\; P(x_1, x_2, \dots, x_t \mid \overrightarrow{e}\_{1:t})$$
 
 #### Why Pointwise Marginal Maximization Fails (The Incoherence Problem)
 A naive approach might attempt to find the optimal sequence by running smoothing or filtering independently at each time step $k \in \{1, 2, \dots, t\}$, selecting the locally maximal state at each slice:
 
-$$\hat{x}_k = \operatorname*{argmax}\limits_{x_k} P(X_k = x_k \mid \overrightarrow{e}_{1:t}) \quad \text{for each } k \in \{1, 2, \dots, t\}$$
+
+$$\hat{x}_k = \underset{x_k}{\text{argmax}}\\;P(X_k = x_k \mid \overrightarrow{e}_{1:t}) \quad \text{for each } k \in \{1, 2, \dots, t\}$$
 
 This pointwise marginal maximization strategy suffers from a severe conceptual flaw: **the concatenated sequence of locally maximal states $(\hat{x}_1, \hat{x}_2, \dots, \hat{x}_t)$ may form an improbable or even physically impossible path.**
 
