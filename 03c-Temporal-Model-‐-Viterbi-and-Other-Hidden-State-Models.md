@@ -143,7 +143,7 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 #### Inductive Step ($t \ge 2$)
-We now expand $\delta_t(j)$ by partitioning the evidence into past evidence $\overrightarrow{e}_{1:t-1}$ and current evidence $e_t$, and conditioning on the predecessor state $X_{t-1}$:
+We now expand $\delta_t(j)$ by partitioning the evidence into past evidence $\overrightarrow{e}\_{1:t-1}$ and current evidence $e_t$, and conditioning on the predecessor state $X\_{t-1}$:
 
 $$\begin{alignat*}{4}
 &&\delta_t(j) &= \max\limits_{x_1, \dots, x_{t-1}} P(x_1, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t}) && \text{Definition of } \delta_t(j) \\
