@@ -214,28 +214,10 @@ To recover the actual state trajectory, the algorithm must maintain a parallel t
 #### Definition of $\psi_t(j)$
 For each time step $t \ge 2$ and each candidate destination state $s_j \in S$, the backpointer $\psi_t(j)$ records the specific predecessor state index $i \in \{1, \dots, N\}$ at time $t-1$ that maximized the incoming transition path:
 
-$$\psi_t(j) = \operatorname*{argmax}\limits_{i \in \{1, \dots, N\}} \left[ \delta_{t-1}(i) \cdot P(X_t = s_j \mid X_{t-1} = s_i) \right]$$
+$$\psi_t(j) = \underset{i \in \{1, \dots, N\}}{\text{argmax}}\\;\left[ \delta_{t-1}(i) \cdot P(X_t = s_j \mid X_{t-1} = s_i) \right]$$
 
-Notice that the sensor likelihood $P(e_t \mid X_t = s_j)$ is omitted from the $\operatorname*{argmax}$ in $\psi_t(j)$ because it is a constant factor across all candidate incoming transitions into state $s_j$, and thus does not alter the maximizing predecessor argument $i$.
 
-```
-graph TD
-    subgraph StepTminus1["Time Slice t - 1"]
-        S1["State s_1: delta_{t-1}(1)"]
-        Si["State s_i: delta_{t-1}(i)"]
-        SN["State s_N: delta_{t-1}(N)"]
-    end
-
-    subgraph StepT["Time Slice t"]
-        Sj["Destination State s_j"]
-    end
-
-    S1 -->|"delta_{t-1}(1) * P(s_j | s_1)"| Sj
-    Si ==>|"Optimal Path (argmax): psi_t(j) = s_i"| Sj
-    SN -->|"delta_{t-1}(N) * P(s_j | s_N)"| Sj
-
-    Sensor["Sensor Model: P(e_t | s_j)"] -.->|"Multiply by Max Branch"| Sj
-```
+Notice that the sensor likelihood $P(e_t \mid X_t = s_j)$ is omitted from the $\text{argmax}$ in $\psi_t(j)$ because it is a constant factor across all candidate incoming transitions into state $s_j$, and thus does not alter the maximizing predecessor argument $i$.
 
 ## 1.3 Step-by-Step Numerical Walkthrough: The Speech Decoding Example
 
@@ -253,7 +235,6 @@ The unconditioned starting frequencies for the initial words are:
 * $P(X_1 = \text{"I"}) = 0.60$
 * $P(X_1 = \text{"ice"}) = 0.40$
 
-*(Note: While the lecture narrator verbally mentions $0.4$ for "I" and $0.6$ for "ice" during the preliminary slide, the actual mathematical derivation and numbers on the board explicitly evaluate $P(\text{"I"}) = 0.60$ and $P(\text{"ice"}) = 0.40$. We utilize the exact mathematical values from the lecture derivation).*
 
 #### 3. Acoustic Observation Likelihoods (Sensor Model CPTs)
 The likelihood of observing the extracted acoustic feature vectors given each candidate word:
@@ -269,13 +250,13 @@ The likelihood of observing the extracted acoustic feature vectors given each ca
 
 #### 4. Transition Model CPTs (Language Grammar Model)
 The transition probabilities governing adjacent word pairs:
-* **Transitions from $t = 1$ to $t = 2$ ($P(X_2 \mid X_1)$)**:
+* **Transitions from $t = 1$ to $t = 2$ ($P(X_2 \mid X_1) $)**:
   * $P(X_2 = \text{"cream"} \mid X_1 = \text{"I"}) = 0.50$
   * $P(X_2 = \text{"scream"} \mid X_1 = \text{"I"}) = 0.50$
   * $P(X_2 = \text{"cream"} \mid X_1 = \text{"ice"}) = 0.90$
   * $P(X_2 = \text{"scream"} \mid X_1 = \text{"ice"}) = 0.10$
 
-* **Transitions from $t = 2$ to $t = 3$ ($P(X_3 \mid X_2)$)**:
+* **Transitions from $t = 2$ to $t = 3$ ($P(X_3 \mid X_2) $)**:
   * $P(X_3 = \text{"today"} \mid X_2 = \text{"cream"}) = 0.20$
   * $P(X_3 = \text{"tonight"} \mid X_2 = \text{"cream"}) = 0.80$
   * $P(X_3 = \text{"today"} \mid X_2 = \text{"scream"}) = 0.70$
