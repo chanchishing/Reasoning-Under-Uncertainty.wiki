@@ -782,7 +782,7 @@ A defining feature of DBNs is the distinction between two classes of directed ed
 1. **Inter-Slice Arcs (Temporal Transitions):** Directed edges connecting a node at time slice $t-1$ to a node at time slice $t$ (e.g., $X_{t-1,i} \to X_{t,i}$). These arcs model physical persistence and temporal causality across successive clock cycles.
 2. **Intra-Slice Arcs (Instantaneous Dependencies):** Directed edges connecting two distinct variables within the *same* time slice $t$ (e.g., $X_{t,1} \to X_{t,2}$). These arcs capture synchronous interactions, causal hierarchies, and instantaneous constraints that occur faster than the discrete sampling interval $\Delta t$.
 
-```
+```mermaid
 graph TD
     subgraph SliceTminus1["Time Slice t - 1"]
         W_prev["Weather: W_{t-1}"]
@@ -849,7 +849,9 @@ Discretizing continuous 3D space into fine grid cells causes immediate combinato
 
 #### Foundational Modeling Assumptions
 1. **Linear State Dynamics:** The true physical state evolves over time according to a linear transformation matrix $F_t$ (derived from Newtonian physics/kinematics), plus additive process noise:
-   $$\overrightarrow{x}_t = F_t \overrightarrow{x}_{t-1} + \overrightarrow{w}_t$$
+
+   $$\overrightarrow{x}_t = F_t \overrightarrow{x}\_{t-1} + \overrightarrow{w}_t$$
+
 2. **Linear Measurement Mapping:** Observable sensor measurements $\overrightarrow{z}_t \in \mathbb{R}^m$ are linear functions of the true state via measurement matrix $H_t$, plus additive measurement noise:
    $$\overrightarrow{z}_t = H_t \overrightarrow{x}_t + \overrightarrow{v}_t$$
 3. **Gaussian Noise Distributions:** Both the process disturbance $\overrightarrow{w}_t$ and sensor measurement noise $\overrightarrow{v}_t$ are zero-mean multivariate Gaussian (normal) random variables:
@@ -863,7 +865,7 @@ Because of these closure properties, the agent does not need to maintain an intr
 1. **The Mean Vector ($\overrightarrow{\mu}_t$):** The expected value representing the current best estimate of the state.
 2. **The Covariance Matrix ($\Sigma_t$):** A matrix representing the uncertainty and pairwise geometric correlations among state dimensions.
 
-```
+```mermaid
 graph TD
     subgraph PredictPhase["Prediction Step (Time Propagation)"]
         PrevBelief["Previous Belief State:<br/>Mean: mu_{t-1}, Covariance: Sigma_{t-1}"]
@@ -889,17 +891,35 @@ graph TD
 ```
 
 #### The Two-Step Closed-Form Cycle
-* **Prediction Step (Kinematic Projection):** Propagates the mean forward via physics ($\overrightarrow{\mu}_t^- = F_t \overrightarrow{\mu}_{t-1}$) and expands the covariance matrix ($\Sigma_t^- = F_t \Sigma_{t-1} F_t^T + Q_t$) to reflect entropy injected by process noise.
+* **Prediction Step (Kinematic Projection):** Propagates the mean forward via physics ($\overrightarrow{\mu}_t^- = F_t \overrightarrow{\mu}\_{t-1} $) and expands the covariance matrix ($\Sigma_t^- = F_t \Sigma\_{t-1} F_t^T + Q_t $) to reflect entropy injected by process noise.
 * **Update Step (Measurement Correction):** Computes the discrepancy (innovation) between actual sensor readings $\overrightarrow{z}_t$ and expected readings ($H_t \overrightarrow{\mu}_t^-$). It scales this innovation by the **Kalman Gain ($K_t$)**, pulling the mean toward the observation and shrinking the covariance matrix $\Sigma_t$.
+
+> **Mathematical Notation Note — Understanding the Superscript Minus ($\overrightarrow{\mu}_t^-$ and $\Sigma_t^-$):**
+> In Kalman filter and optimal estimation literature, the superscript minus sign (${}^-$) denotes an **a priori (prior) estimate**—the predicted state at time $t$ *before* the new sensor measurement $\overrightarrow{e}_t$ is observed:
+> * **$\overrightarrow{\mu}_t^-$ and $\Sigma_t^-$ (A Priori / Prediction):** The state mean and covariance propagated strictly through physical transition models (e.g., velocity $\times$ elapsed time) based only on historical data up to time $t-1$. In our general Bayesian notation, this corresponds to the prediction belief $P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t-1})$.
+> * **$\overrightarrow{\mu}_t$ and $\Sigma_t$ (A Posteriori / Correction):** The updated state mean and covariance *after* fusing the incoming noisy sensor measurement $\overrightarrow{e}_t$ (often denoted with a superscript plus $\overrightarrow{\mu}_t^+$ in some control texts). This corresponds to the filtered belief $P(\overrightarrow{x}_t \mid \overrightarrow{e}\_{1:t})$.
+>
+> While $\overrightarrow{\mu}_t$ is still an estimate (since real-world physical noise prevents absolute certainty), it is mathematically guaranteed to be a **strictly superior estimate** to $\overrightarrow{\mu}_t^-$. By conditioning on the new sensor reading, the Kalman update injects fresh information and shrinks the uncertainty volume ($\Sigma_t < \Sigma_t^-$ in the positive-definite matrix ordering), reducing the estimation error variance.
+
+
 
 ### 3.2.3 Concrete Domain Scenario: Autonomous Vehicle Tracking with Noisy GPS
 Consider the lecture's example: **tracking the physical position and velocity of a self-driving car.**
 
 #### Domain Formulation
 * **Hidden State ($\overrightarrow{x}_t$):** The true physical position and velocity along the roadway:
-  $$\overrightarrow{x}_t = \begin{bmatrix} p_t \\ v_t \end{bmatrix}$$
+
+$$\overrightarrow{x}_t = \begin{bmatrix} p_t \\
+                                         v_t 
+                         \end{bmatrix}$$
+
 * **Kinematic Transition ($F_t$):** From basic Newtonian physics, position after time interval $\Delta t$ is $p_t = p_{t-1} + v_{t-1}\Delta t$, and velocity persists ($v_t = v_{t-1}$):
-  $$F_t = \begin{bmatrix} 1 & \Delta t \\ 0 & 1 \end{bmatrix}$$
+
+$$F_t = \begin{bmatrix} 
+          1 & \Delta t \\
+          0 & 1 
+\end{bmatrix}$$
+
   Process noise $Q_t$ accounts for wind gusts, road friction irregularities, and engine micro-variations.
 * **Observed Evidence ($\overrightarrow{z}_t$):** Noisy GPS coordinates reported once per second. GPS sensors cannot measure velocity directly and suffer from satellite signal bounce (atmospheric delay and multipath interference), modeled by Gaussian measurement noise $R_t$.
 
@@ -917,7 +937,9 @@ Consider the lecture's example: **tracking the physical position and velocity of
 ### 3.3.1 Nonlinear Dynamics and Non-Gaussian Noise Distributions
 In many real-world robotic and AI settings, the strict assumptions of the Kalman filter break down:
 1. **Non-Linear Dynamics:** Robot kinematics involve trigonometric rotations, angular velocities, and physical surface collisions:
-   $$\overrightarrow{x}_t = f(\overrightarrow{x}_{t-1}) + \overrightarrow{w}_t \quad \text{where } f(\cdot) \text{ is non-linear}$$
+
+   $$\overrightarrow{x}_t = f(\overrightarrow{x}\_{t-1}) + \overrightarrow{w}_t \quad \text{where } f(\cdot) \text{ is non-linear}$$
+
 2. **Non-Gaussian / Multimodal Noise:** When an autonomous mobile robot wakes up in a symmetrical office building with identical hallways, its belief about its position is **multimodal** (it could be in Hallway A, Hallway B, or Hallway C). A Gaussian distribution cannot represent multiple peaks; forcing a single Gaussian mean over three candidate hallways would place the estimated location inside a solid concrete wall between them.
 
 **Particle Filters** (also known as **Sequential Monte Carlo** methods) eliminate both the linearity and Gaussian assumptions entirely.
@@ -926,13 +948,15 @@ In many real-world robotic and AI settings, the strict assumptions of the Kalman
 1. **Arbitrary Dynamics and Measurement Functions:** The state transition function $f(\overrightarrow{x})$ and sensor observation function $g(\overrightarrow{x})$ can be arbitrarily non-linear, discontinuous, or algorithmic.
 2. **Arbitrary Noise Distributions:** Noise distributions can be non-Gaussian, asymmetric, heavy-tailed, or multimodal.
 3. **Non-Parametric Representation:** Rather than using a parameterized algebraic equation (like a Gaussian mean and covariance), the belief distribution is represented non-parametrically by a **cloud of $M$ discrete random samples ("particles")**:
-   $$\mathcal{S}_t = \left\{ \left( \overrightarrow{x}_t^{[m]}, w_t^{[m]} \right) \right\}_{m=1}^M$$
-   where each particle $\overrightarrow{x}_t^{[m]}$ is a concrete hypothesis of the complete physical state, and $w_t^{[m]}$ is a normalized scalar importance weight.
+
+$$\mathcal{S}_t = \left\\{ \left( \overrightarrow{x}_t^{[m]}, w_t^{[m]} \right) \right\\}_{m=1}^M$$
+
+> where each particle $\overrightarrow{x}_t^{[m]}$ is a concrete hypothesis of the complete physical state, and $w_t^{[m]}$ is a normalized scalar importance weight.
 
 ### 3.3.2 Non-Parametric Approximate Inference: Sampling, Importance Weighting, and Resampling
 The particle filter updates its cloud of hypotheses through a continuous three-stage evolutionary cycle:
 
-```
+```mermaid
 graph TD
     subgraph Cycle["Sequential Monte Carlo Recursive Cycle"]
         P_prev["Initial Particle Cloud: S_{t-1}<br/>(M weighted candidate state samples)"]
@@ -988,7 +1012,7 @@ Every probabilistic model examined thus far (HMMs, DBNs, Kalman Filters, Particl
 
 In modern Artificial Intelligence, there has been a fundamental paradigm shift toward **learned representations using Deep Neural Sequence Models** (such as Recurrent Neural Networks [RNNs], Long Short-Term Memory networks [LSTMs], Gated Recurrent Units [GRUs], and Transformers).
 
-```
+```mermaid
 graph TD
     subgraph ExplicitModel["Explicit Probabilistic Models (HMM / DBN / Kalman)"]
         ExpState["Explicit Symbolic State:<br/>Hand-engineered variables (Rain, Traffic, GPS coordinates)"]
