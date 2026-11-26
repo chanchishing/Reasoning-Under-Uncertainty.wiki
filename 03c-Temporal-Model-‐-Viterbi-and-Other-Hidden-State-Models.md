@@ -565,7 +565,7 @@ $$P(X_t \mid X_0, X_1, \dots, X_{t-1}) = P(X_t \mid X_{t-1})$$
 
 In terms of Bayesian Network d-separation:
 
-$$X_t \perp \\! \perp \\{X_0, X_1, \dots, X_{t-2}\\} \mid X\_{t-1}$$
+$$X_t \perp \\{X_0, X_1, \dots, X_{t-2}\\} \mid X\_{t-1}$$
 
 Conditioning on the immediate past $X_{t-1}$ forms a Markov blanket boundary that shields the present from the distant past. All historical information relevant to the future is compressed entirely into the state assignment at $t-1$.
 
@@ -576,7 +576,7 @@ $$P(E_t \mid X_0, \dots, X_t, E_1, \dots, E_{t-1}) = P(E_t \mid X_t)$$
 
 In terms of Bayesian Network d-separation:
 
-$$E_t \perp \\!\\!\\! \perp \\{X\_{0:t-1}, \overrightarrow{e}\_{1:t-1} \\} \mid X_t$$
+$$E_t \perp \\{X\_{0:t-1}, \overrightarrow{e}\_{1:t-1} \\} \mid X_t$$
 
 Conditioning on the current state $X_t$ d-separates the sensor token $E_t$ from all past states and past sensor measurements. Sensors have no independent internal memory or causal inertia; any temporal correlation between consecutive measurements $E_{t-1}$ and $E_t$ is mediated entirely through the underlying state sequence $X_{t-1} \to X_t$.
 
@@ -608,12 +608,12 @@ graph TD
 ##### 3. Smoothing: Retrospective Hindsight ($k < t$)
 * **Core Question**: *"What truly occurred earlier in light of all subsequent evidence?"*
 * **Mathematical Query**: $P(X_k \mid \overrightarrow{e}_{1:t})$
-* **Algorithmic Engine**: Forward-Backward Algorithm (pointwise fusion of forward filtering message $\overrightarrow{f}_{1:k}$ and backward diagnostic message $\overrightarrow{b}_{k+1:t}$).
+* **Algorithmic Engine**: Forward-Backward Algorithm (pointwise fusion of forward filtering message $\overrightarrow{f}_{1:k}$ and backward diagnostic message $\overrightarrow{b}\_{k+1:t}$).
 * **Primary Objective**: Eliminate historical false alarms and reconstruct high-fidelity records using future observations that occurred after event $k$.
 
 ##### 4. Most Likely Explanation / Decoding ($k = 1:t$)
 * **Core Question**: *"Which coherent path of hidden states best explains the entire observed sequence?"*
-* **Mathematical Query**: $\operatorname*{argmax}\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$
+* **Mathematical Query**: $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}\\;P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$
 * **Algorithmic Engine**: Viterbi Dynamic Programming (Max-Product semiring recursion with backpointer tracking).
 * **Primary Objective**: Decode a physically valid, globally optimal trajectory, avoiding impossible state transitions that pointwise marginals (filtering/smoothing) can produce.
 
@@ -718,7 +718,7 @@ The structural bottlenecks of discrete HMMs motivate the specialized temporal fr
 
 | Real-World Challenge | HMM Structural Failure | Principled Advanced Framework |
 | :-- | :-- | :-- |
-| **Multiple Coupled Discrete Variables** | Monolithic Cartesian product state explosion ($O(|S|^{2m})$) | **Dynamic Bayesian Networks (DBNs)** (Section 3.1) |
+| **Multiple Coupled Discrete Variables** | Monolithic Cartesian product state explosion ($O(\lvert S \rvert^{2m}) $) | **Dynamic Bayesian Networks (DBNs)** (Section 3.1) |
 | **Continuous Linear Physical States with Gaussian Noise** | Discretization error and grid cell explosion | **Kalman Filters** (Section 3.2) |
 | **Continuous Non-Linear Dynamics and Arbitrary Noise** | Inability to track multimodal or non-linear beliefs | **Particle Filters** (Section 3.3) |
 | **High-Dimensional Raw Sensory Data (Audio/Vision/Text)** | Inability to hand-engineer explicit symbolic transition graphs | **Deep Neural Sequence Models** (Section 3.4) |
