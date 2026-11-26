@@ -292,14 +292,16 @@ At $t = 2$, we evaluate the candidate incoming paths for each destination word i
    * Path from "ice": $\delta_1(\text{"ice"}) \cdot P(\text{"cream"} \mid \text{"ice"}) = (0.0800) \cdot (0.90) = 0.0720$
 
 2. **Select Maximum and Assign Backpointer**:
+
    $$\max(0.1500, 0.0720) = 0.1500 \implies \psi_2(\text{"cream"}) = \text{"I"}$$
 
 3. **Incorporate Acoustic Evidence $P(e_2 \mid \text{"cream"}) = 0.30$**:
-   $$\begin{alignat*}{4}
-   &&\delta_2(\text{"cream"}) &= P(e_2 \mid \text{"cream"}) \cdot \max\limits_{i} \left[ \delta_1(i) \cdot P(\text{"cream"} \mid X_1 = i) \right] && \text{Viterbi recurrence} \\
-   && &= (0.30) \cdot (0.1500) && \text{Multiply maximal incoming value by sensor likelihood} \\
-   && &= 0.0450 && \text{Trellis probability for cream at } t=2 \\
-   \end{alignat*}$$
+
+$$\begin{alignat*}{4}
+&&\delta_2(\text{"cream"}) &= P(e_2 \mid \text{"cream"}) \cdot \max\limits_{i} \left[ \delta_1(i) \cdot P(\text{"cream"} \mid X_1 = i) \right] && \text{Viterbi recurrence} \\
+&& &= (0.30) \cdot (0.1500) && \text{Multiply maximal incoming value by sensor likelihood} \\
+&& &= 0.0450 && \text{Trellis probability for cream at } t=2 \\
+\end{alignat*}$$
 
 #### Destination State 2: $X_2 = \text{"scream"}$
 1. **Evaluate Incoming Branches**:
