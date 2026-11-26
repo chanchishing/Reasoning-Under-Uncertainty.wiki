@@ -361,9 +361,9 @@ $$\begin{alignat*}{4}
 #### Global Termination Step
 Having reached the sequence horizon $T = 3$, we identify the optimal terminal state $x_T^*$ by taking the global maximum across all candidate states at time $T$:
 
-$$x_3^* = \operatorname*{argmax}\limits_{s \in \{\text{"today"}, \text{"tonight"}\}} \delta_3(s) = \operatorname*{argmax}(0.0252, 0.0108) = \text{"today"}$$
+$$x_3^* = \underset{s \in \{\text{"today"}, \text{"tonight"}\}}{\text{argmax}}\\; \delta_3(s) = \text{argmax}(0.0252, 0.0108) = \text{"today"}$$
 
-The maximal path probability across the entire model is $P(\overrightarrow{x}_{1:3}^*, \overrightarrow{e}_{1:3}) = 0.0252$.
+The maximal path probability across the entire model is $P(\overrightarrow{x}\_{1:3}^*, \overrightarrow{e}_{1:3}) = 0.0252$.
 
 ### 1.3.5 Backtracking: Reconstructing the Globally Optimal Sequence ("I scream today")
 Once the optimal terminal state is identified, we reconstruct the complete state sequence by tracing backward through the stored backpointer array $\psi$:
@@ -383,7 +383,7 @@ $$\overrightarrow{x}_{1:3}^* = (\text{"I"}, \text{"scream"}, \text{"today"})$$
 
 Even though "ice cream" is an extremely common bigram, the incoming acoustic evidence and transition dynamics over the 3-day sequence decisively favor **"I scream today"**.
 
-```
+```mermaid
 graph TD
     subgraph Time1["Time Slice t = 1"]
         W1_I["State: I<br/>delta_1 = 0.3000"]
