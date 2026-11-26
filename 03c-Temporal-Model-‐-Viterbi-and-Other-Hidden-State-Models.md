@@ -429,7 +429,7 @@ Rather than expanding an exponential tree of $N^t$ trajectories, the trellis mer
 
 
 
-### 1.4.2 Time and Space Complexity Analysis ($O(t \cdot |S|^2)$ vs. $O(t \cdot |S|)$)
+### 1.4.2 Time and Space Complexity Analysis ($O(t \cdot |S|^2)$ vs. $O(t \cdot |S|) $)
 Let $T$ denote the total number of time steps, and let $|S| = N$ denote the number of discrete states in the hidden state space.
 
 #### 1. Time Complexity
@@ -477,6 +477,6 @@ $$\begin{alignat*}{4}
 | **Algebraic Semiring** | $(+, \times)$ Probability Semiring | $(\max, \times)$ Tropical / Max-Product Semiring |
 | **Aggregation Operator** | Summation ($\sum\limits$) | Maximization ($\max\limits$) |
 | **Statistical Objective** | Marginal Probability (Expectation over all paths) | Mode / MAP (Single best individual path) |
-| **Mathematical Query** | $P(X_t \mid \overrightarrow{e}_{1:t})$ | $\operatorname*{argmax}\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$ |
-| **Memory Requirement** | $O(|S|)$ (Markov sufficient statistic) | $O(T \cdot |S|)$ (Backpointer trellis required) |
+| **Mathematical Query** | $P(X_t \mid \overrightarrow{e}_{1:t})$ | $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}\\; P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ |
+| **Memory Requirement** | $O(\lvert S \rvert)$ (Markov sufficient statistic) | $O(T \cdot \lvert S \rvert)$ (Backpointer trellis required) |
 | **Trajectory Admissibility** | May yield impossible concatenated states | Guaranteed to yield an admissible, optimal path |
