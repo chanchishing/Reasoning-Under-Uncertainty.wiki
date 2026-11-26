@@ -480,3 +480,245 @@ $$\begin{alignat*}{4}
 | **Mathematical Query** | $P(X_t \mid \overrightarrow{e}_{1:t})$ | $\underset{\overrightarrow{x}\_{1:t}}{\text{argmax}}\\; P(\overrightarrow{x}\_{1:t} \mid \overrightarrow{e}\_{1:t})$ |
 | **Memory Requirement** | $O(\lvert S \rvert)$ (Markov sufficient statistic) | $O(T \cdot \lvert S \rvert)$ (Backpointer trellis required) |
 | **Trajectory Admissibility** | May yield impossible concatenated states | Guaranteed to yield an admissible, optimal path |
+
+## 2. Hidden Markov Models (HMMs) – Capabilities, Assumptions, and Real-World Limitations
+
+### 2.1 Conceptual Review of Hidden Markov Models
+
+#### 2.1.1 Core Components and Representational Structure
+Hidden Markov Models (HMMs) provide a principled probabilistic framework for reasoning about dynamic, evolving systems over discrete time. An HMM formalizes an environment where an agent cannot directly observe the true physical state of the world, but instead receives a sequential stream of noisy, ambiguous sensory evidence.
+
+In a canonical discrete HMM, the dynamic environment is structured around the following core probabilistic components:
+
+1. **Discrete Hidden State Space ($X_t$)**:
+   The true physical condition of the system at discrete time slice $t \in \{0, 1, 2, \dots\}$ is modeled as a **single discrete random variable** $X_t$ taking values from a finite alphabet of $N$ mutually exclusive and exhaustive states:
+
+   $$S = \{s_1, s_2, \dots, s_N\}$$
+
+   * Examples from prior modules: $R_t \in \{\text{Rain}, \neg\text{Rain}\}$ in the Umbrella Security Guard world; $W_t \in \{\text{"I"}, \text{"ice"}, \dots\}$ in the acoustic speech decoder.
+
+2. **Observable Evidence Space ($E_t$)**:
+   At each time slice $t \ge 1$, the agent receives an observation $E_t = e_t$ from an alphabet of $M$ possible sensory tokens:
+
+   $$\mathcal{E} = \{o_1, o_2, \dots, o_M\}$$
+
+   The cumulative stream of evidence observed from inception up to horizon $t$ is denoted by the vector:
+
+   $$\overrightarrow{e}_{1:t} = (e_1, e_2, \dots, e_t)$$
+
+3. **Prior Initial Distribution ($P(X_0) $)**:
+   A probability vector parameterizing the agent's baseline belief over the hidden state at time slice $t = 0$, before any sensory evidence has been collected:
+
+   $$\overrightarrow{P}(X_0) = \left\langle P(X_0 = s_1), P(X_0 = s_2), \dots, P(X_0 = s_N) \right\rangle, \quad \text{where } \sum\limits_{i=1}^N P(X_0 = s_i) = 1$$
+
+4. **Stationary State Transition Model ($P(X_t \mid X_{t-1}) $)**:
+   A conditional probability distribution specifying the physical dynamics of the environment—namely, the likelihood of transitioning from state $s_i$ at time $t-1$ to state $s_j$ at time $t$:
+
+   $$T_{ij} = P(X_t = s_j \mid X_{t-1} = s_i)$$
+
+   Under the assumption of **stationarity** (time-homogeneity), the transition matrix $T \in \mathbb{R}^{N \times N}$ remains invariant across all time steps $t$.
+
+5. **Stationary Sensor Model ($P(E_t \mid X_t) $)**:
+   An observation likelihood model specifying the probability of recording sensor token $e_t$ given that the true state is $s_j$:
+
+   $$O_{jk} = P(E_t = o_k \mid X_t = s_j)$$
+
+   Like the transition matrix, the sensor model is stationary and does not drift over time.
+
+```mermaid
+graph TD
+    subgraph Slice0["Time Slice t = 0"]
+        X0["Prior Hidden State: X_0"]
+    end
+
+    subgraph Slice1["Time Slice t = 1"]
+        X1["Hidden State: X_1"]
+        E1["Sensor Observation: E_1 = e_1"]
+    end
+
+    subgraph Slice2["Time Slice t = 2"]
+        X2["Hidden State: X_2"]
+        E2["Sensor Observation: E_2 = e_2"]
+    end
+
+    subgraph SliceT["Time Slice t"]
+        Xt["Hidden State: X_t"]
+        Et["Sensor Observation: E_t = e_t"]
+    end
+
+    X0 -->|"Transition: P(X_1 | X_0)"| X1
+    X1 -->|"Transition: P(X_2 | X_1)"| X2
+    X2 -.->|"Temporal Chain"| Xt
+    X1 -->|"Sensor Model: P(E_1 | X_1)"| E1
+    X2 -->|"Sensor Model: P(E_2 | X_2)"| E2
+    Xt -->|"Sensor Model: P(E_t | X_t)"| Et
+```
+
+#### 2.1.2 Foundational Independence Assumptions
+
+The computational feasibility of HMMs relies strictly on two structural independence assumptions encoded in the unrolled Bayesian Network Directed Acyclic Graph (DAG):
+
+##### 1. The First-Order Markov Assumption (Memorylessness)
+The probability distribution of the current state $X_t$, conditioned on the entire historical trajectory of past states $X_{0:t-1}$, depends exclusively on the immediately preceding state $X_{t-1}$:
+
+$$P(X_t \mid X_0, X_1, \dots, X_{t-1}) = P(X_t \mid X_{t-1})$$
+
+In terms of Bayesian Network d-separation:
+
+$$X_t \perp \\! \perp \\{X_0, X_1, \dots, X_{t-2}\\} \mid X\_{t-1}$$
+
+Conditioning on the immediate past $X_{t-1}$ forms a Markov blanket boundary that shields the present from the distant past. All historical information relevant to the future is compressed entirely into the state assignment at $t-1$.
+
+##### 2. The Sensor Markov Assumption (Output Conditional Independence)
+The observation recorded at time slice $t$ depends strictly and exclusively on the current hidden state $X_t$:
+
+$$P(E_t \mid X_0, \dots, X_t, E_1, \dots, E_{t-1}) = P(E_t \mid X_t)$$
+
+In terms of Bayesian Network d-separation:
+
+$$E_t \perp \\!\\!\\! \perp \\{X\_{0:t-1}, \overrightarrow{e}\_{1:t-1} \\} \mid X_t$$
+
+Conditioning on the current state $X_t$ d-separates the sensor token $E_t$ from all past states and past sensor measurements. Sensors have no independent internal memory or causal inertia; any temporal correlation between consecutive measurements $E_{t-1}$ and $E_t$ is mediated entirely through the underlying state sequence $X_{t-1} \to X_t$.
+
+#### 2.1.3 Unified Synthesis of the Four Fundamental Inference Tasks
+
+Over Modules 3a, 3b, and Section 1 of Module 3c, we established that temporal reasoning over an unrolled HMM comprises four fundamental inference queries. Each task answers a distinct operational question based on the temporal relationship between the **query target state index ($k$)** and the **available observation horizon ($t$)**:
+
+```mermaid
+graph TD
+    EvidenceScope["Observation Stream Accumulated: e_{1:t} (Horizon t)"] --> QueryBranch{"Temporal Relationship: Target State Time k vs. Horizon t"}
+    QueryBranch -- "k = t" --> TaskFilter["1. Filtering: P(X_t | e_{1:t})<br/>Tracking Present Reality Online"]
+    QueryBranch -- "k = t + h (h > 0)" --> TaskPred["2. Prediction: P(X_{t+h} | e_{1:t})<br/>Forecasting Future States"]
+    QueryBranch -- "k < t (0 <= k < t)" --> TaskSmooth["3. Smoothing: P(X_k | e_{1:t})<br/>Retrospective Hindsight Revision"]
+    QueryBranch -- "k = 1:t (Joint Sequence)" --> TaskViterbi["4. Decoding (Viterbi): argmax P(x_{1:t} | e_{1:t})<br/>Finding Most Likely State Trajectory"]
+```
+
+##### 1. Filtering: Tracking the Present ($k = t$)
+* **Core Question**: *"What is the system doing right now?"*
+* **Mathematical Query**: $P(X_t \mid \overrightarrow{e}_{1:t})$
+* **Algorithmic Engine**: Forward Algorithm (recursive Predict-Update cycle in $O(|S|^2)$ time and $O(|S|)$ memory per step).
+* **Primary Objective**: Maintain a running, real-time belief distribution over current states by stripping away incoming sensor noise.
+
+##### 2. Prediction: Forecasting the Future ($k = t + h, h \ge 1$)
+* **Core Question**: *"What will happen next before new measurements arrive?"*
+* **Mathematical Query**: $P(X_{t+h} \mid \overrightarrow{e}_{1:t})$
+* **Algorithmic Engine**: Forward transition projection via matrix powers $T^h$ without sensor update steps.
+* **Primary Objective**: Anticipate future states for proactive decision-making. As horizon $h \to \infty$, confidence decays toward the stationary distribution $\overrightarrow{\pi}_\infty$.
+
+##### 3. Smoothing: Retrospective Hindsight ($k < t$)
+* **Core Question**: *"What truly occurred earlier in light of all subsequent evidence?"*
+* **Mathematical Query**: $P(X_k \mid \overrightarrow{e}_{1:t})$
+* **Algorithmic Engine**: Forward-Backward Algorithm (pointwise fusion of forward filtering message $\overrightarrow{f}_{1:k}$ and backward diagnostic message $\overrightarrow{b}_{k+1:t}$).
+* **Primary Objective**: Eliminate historical false alarms and reconstruct high-fidelity records using future observations that occurred after event $k$.
+
+##### 4. Most Likely Explanation / Decoding ($k = 1:t$)
+* **Core Question**: *"Which coherent path of hidden states best explains the entire observed sequence?"*
+* **Mathematical Query**: $\operatorname*{argmax}\limits_{\overrightarrow{x}_{1:t}} P(\overrightarrow{x}_{1:t} \mid \overrightarrow{e}_{1:t})$
+* **Algorithmic Engine**: Viterbi Dynamic Programming (Max-Product semiring recursion with backpointer tracking).
+* **Primary Objective**: Decode a physically valid, globally optimal trajectory, avoiding impossible state transitions that pointwise marginals (filtering/smoothing) can produce.
+
+### 2.2 Real-World Limitations of Standard Discrete HMMs
+
+Despite their mathematical elegance and polynomial runtime guarantees, classical discrete HMMs face severe structural bottlenecks when deployed in complex real-world engineering environments.
+
+#### 2.2.1 The Single Discrete State Bottleneck
+
+The foundational premise of an HMM is that the complete state of the world at any instant can be encapsulated by **a single discrete random variable** $X_t$.
+
+In toy environments (such as whether it is raining outside an underground bunker), a single binary variable $R_t \in \{\text{Rain}, \neg\text{Rain}\}$ suffices. However, real-world physical and social systems are rarely reducible to a single categorical label. Real environments involve:
+* Multiple independent agents moving simultaneously.
+* Interacting environmental, mechanical, and logistical subsystems.
+* Partial failures where some sub-components degrade while others function normally.
+
+Attempting to force an entire operational environment into a single scalar state variable severely limits representational expressiveness.
+
+#### 2.2.2 Inability to Directly Represent Continuous State Spaces
+
+A standard HMM requires the state space $S$ to be discrete and finite ($|S| = N$). Yet, the fundamental laws of classical physics operate over **continuous variables**:
+* **Position coordinates**: $(x, y, z) \in \mathbb{R}^3$
+* **Kinematics**: Linear velocity $\overrightarrow{v} \in \mathbb{R}^3$, angular velocity $\vec{\omega}$, and acceleration $\overrightarrow{a}$
+* **Thermodynamics and physical properties**: Temperature, pressure, electrical voltage, fluid flow rates
+
+To apply a standard discrete HMM to continuous domains, an engineer must **discretize** the continuous domain into arbitrary bins or grid cells:
+
+```mermaid
+graph TD
+    ContinuousDomain["Continuous Physical Reality: Position (x, y) in R^2"] --> Discretize["Grid Discretization (Quantization)"]
+    Discretize --> Problem1["Discretization Error / Quantization Noise<br/>Loss of sub-grid precision"]
+    Discretize --> Problem2["Combinatorial Grid Explosion<br/>100 x 100 x 100 grid = 1,000,000 discrete states"]
+    Discretize --> Problem3["Artificial Boundary Artifacts<br/>Abrupt probability jumps across bin edges"]
+```
+
+This discretization introduces three critical flaws:
+1. **Quantization Error**: High-frequency physical variations smaller than the bin width are permanently lost.
+2. **State Explosion**: Discretizing a 3D coordinate space into 1,000 bins per axis produces $1,000^3 = 10^9$ discrete states. Storing a dense transition matrix across $10^9$ states requires $(10^9)^2 = 10^{18}$ entries, which exceeds planetary compute memory.
+3. **Loss of Smooth Physical Dynamics**: Natural kinematic motion is smooth and governed by differential equations. Discretization turns smooth continuous motion into discontinuous jump probabilities between adjacent grid cells.
+
+#### 2.2.3 Computational Intractability Under Coupled Multivariate Dynamics
+
+When a dynamic system involves multiple interacting variables, the standard HMM forces the modeler to construct a **monolithic Cartesian product state space**.
+
+##### The Commute Domain Scenario
+Consider the commute problem introduced in the lecture: An agent wishes to predict the quality of its morning commute to work ($C_t$), knowing that the commute is influenced by three coupled real-world factors:
+1. **Weather ($W_t$)**: $\{\text{Sunny}, \text{Rainy}, \text{Snowy}\}$ ($|W| = 3$)
+2. **Traffic Congestion ($T_t$)**: $\{\text{Light}, \text{Moderate}, \text{Severe}\}$ ($|T| = 3$)
+3. **Road Construction ($R_t$)**: $\{\text{None}, \text{Active}\}$ ($|R| = 2$)
+
+In reality, each variable has its own natural local dependencies:
+* Weather evolves according to meteorological persistence: $W_t$ depends on $W_{t-1}$.
+* Traffic congestion depends on both yesterday's traffic and today's weather: $T_t$ depends on $T_{t-1}$ and $W_t$.
+* Road construction exhibits multi-day persistence: $R_t$ depends on $R_{t-1}$, and may be delayed if weather $W_t$ is severe.
+
+```mermaid
+graph TD
+    subgraph TimeSlicePrev["Time Slice t - 1"]
+        W_prev["Weather: W_{t-1}"]
+        T_prev["Traffic: T_{t-1}"]
+        R_prev["Construction: R_{t-1}"]
+    end
+
+    subgraph TimeSliceCurr["Time Slice t"]
+        W_curr["Weather: W_t"]
+        T_curr["Traffic: T_t"]
+        R_curr["Construction: R_t"]
+        Commute["Observed Commute Delay: C_t"]
+    end
+
+    W_prev -->|"Meteorology"| W_curr
+    T_prev -->|"Congestion Memory"| T_curr
+    R_prev -->|"Project Schedule"| R_curr
+
+    W_curr -->|"Rain/Snow slows traffic"| T_curr
+    W_curr -->|"Bad weather stops work"| R_curr
+    T_curr --> Commute
+    R_curr --> Commute
+```
+
+##### The Cartesian Product Explosion in HMMs
+Because a standard HMM allows only **one** hidden state variable, the modeler must collapse the three interacting variables into a single composite monolithic state:
+$$X_t = (W_t, T_t, R_t)$$
+The size of this composite state space is the Cartesian product:
+$$|S| = |W| \times |T| \times |R| = 3 \times 3 \times 2 = 18 \text{ states}$$
+
+Now consider scaling this to a realistic smart city transportation model with $m = 10$ distinct binary or ternary variables (e.g., accidents, transit strikes, sporting events, fuel prices, school schedules):
+$$|S| = \prod\limits_{k=1}^m |V_k| \approx 3^{10} = 59,049 \text{ composite states}$$
+
+##### Impact on Transition Matrix Complexity
+In an HMM, every state can transition to every other state. The transition matrix requires $|S|^2$ parameters:
+$$\text{Parameters} = (|S|)^2 = (59,049)^2 \approx 3.48 \times 10^9 \text{ transition probabilities}$$
+
+This creates catastrophic engineering consequences:
+1. **Data Starvation**: To learn $3.48$ billion transition probabilities from empirical observations without overfitting, an agency would need trillions of observed commute records.
+2. **Computational Breakdown**: A single forward filtering or Viterbi time slice scales as $O(|S|^2) = O(3.48 \times 10^9)$ operations per time step, destroying real-time performance.
+3. **Loss of Causal Modularity**: In reality, whether construction workers pave a road does not causally depend on whether fuel prices spiked three neighborhoods away. The monolithic HMM transition matrix cannot exploit **conditional independence** between decoupled sub-components, forcing the modeler to parameterize non-existent correlations.
+
+### 2.3 Structural Limitations and the Motivation for Advanced Architectures
+
+The structural bottlenecks of discrete HMMs motivate the specialized temporal frameworks introduced in subsequent sections:
+
+| Real-World Challenge | HMM Structural Failure | Principled Advanced Framework |
+| :-- | :-- | :-- |
+| **Multiple Coupled Discrete Variables** | Monolithic Cartesian product state explosion ($O(|S|^{2m})$) | **Dynamic Bayesian Networks (DBNs)** (Section 3.1) |
+| **Continuous Linear Physical States with Gaussian Noise** | Discretization error and grid cell explosion | **Kalman Filters** (Section 3.2) |
+| **Continuous Non-Linear Dynamics and Arbitrary Noise** | Inability to track multimodal or non-linear beliefs | **Particle Filters** (Section 3.3) |
+| **High-Dimensional Raw Sensory Data (Audio/Vision/Text)** | Inability to hand-engineer explicit symbolic transition graphs | **Deep Neural Sequence Models** (Section 3.4) |
