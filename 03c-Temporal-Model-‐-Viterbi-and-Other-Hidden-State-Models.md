@@ -198,10 +198,6 @@ By definition, this inner maximization is the exact mathematical definition of $
 
 Instead of executing an exponential recursive search over all historical sequences $(x_1, \dots, x_{t-2})$, **Bellman's Principle of Optimality** ensures that the optimal path to state $s_j$ at time $t$ must consist of an optimal sub-path to some state $s_i$ at time $t-1$, followed by a single transition from $s_i$ to $s_j$. We simply replace the inner maximization with the memoized entry $\delta_{t-1}(i)$ stored in our dynamic programming trellis table:
 
-```
-Exponential Historical Search  ==>  O(1) Memoized Table Lookup: delta_{t-1}(i)
-```
-
 #### 1.2.3.4 The Canonical Viterbi Trellis Recurrence
 
 The final resulting recurrence equation expresses the value of each trellis cell $\delta_t(j)$ as a local computation over the $N$ cells of the preceding column:
