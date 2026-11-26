@@ -309,14 +309,16 @@ $$\begin{alignat*}{4}
    * Path from "ice": $\delta_1(\text{"ice"}) \cdot P(\text{"scream"} \mid \text{"ice"}) = (0.0800) \cdot (0.10) = 0.0080$
 
 2. **Select Maximum and Assign Backpointer**:
+
    $$\max(0.1500, 0.0080) = 0.1500 \implies \psi_2(\text{"scream"}) = \text{"I"}$$
 
 3. **Incorporate Acoustic Evidence $P(e_2 \mid \text{"scream"}) = 0.40$**:
-   $$\begin{alignat*}{4}
-   &&\delta_2(\text{"scream"}) &= P(e_2 \mid \text{"scream"}) \cdot \max\limits_{i} \left[ \delta_1(i) \cdot P(\text{"scream"} \mid X_1 = i) \right] && \text{Viterbi recurrence} \\
-   && &= (0.40) \cdot (0.1500) && \text{Multiply maximal incoming value by sensor likelihood} \\
-   && &= 0.0600 && \text{Trellis probability for scream at } t=2 \\
-   \end{alignat*}$$
+
+$$\begin{alignat*}{4}
+&&\delta_2(\text{"scream"}) &= P(e_2 \mid \text{"scream"}) \cdot \max\limits_{i} \left[ \delta_1(i) \cdot P(\text{"scream"} \mid X_1 = i) \right] && \text{Viterbi recurrence} \\
+&& &= (0.40) \cdot (0.1500) && \text{Multiply maximal incoming value by sensor likelihood} \\
+&& &= 0.0600 && \text{Trellis probability for scream at } t=2 \\
+\end{alignat*}$$
 
 At the conclusion of $t = 2$, both candidate destination words trace their optimal historical path back to the parent word **"I"**.
 
@@ -329,14 +331,16 @@ At $t = 3$, we expand to candidate states in $S_3 = \{\text{"today"}, \text{"ton
    * Path from "scream": $\delta_2(\text{"scream"}) \cdot P(\text{"today"} \mid \text{"scream"}) = (0.0600) \cdot (0.70) = 0.0420$
 
 2. **Select Maximum and Assign Backpointer**:
+
    $$\max(0.0090, 0.0420) = 0.0420 \implies \psi_3(\text{"today"}) = \text{"scream"}$$
 
 3. **Incorporate Acoustic Evidence $P(e_3 \mid \text{"today"}) = 0.60$**:
-   $$\begin{alignat*}{4}
-   &&\delta_3(\text{"today"}) &= P(e_3 \mid \text{"today"}) \cdot \max\limits_{i} \left[ \delta_2(i) \cdot P(\text{"today"} \mid X_2 = i) \right] && \text{Viterbi recurrence} \\
-   && &= (0.60) \cdot (0.0420) && \text{Multiply maximal incoming value by sensor likelihood} \\
-   && &= 0.0252 && \text{Trellis probability for today at } t=3 \\
-   \end{alignat*}$$
+
+$$\begin{alignat*}{4}
+&&\delta_3(\text{"today"}) &= P(e_3 \mid \text{"today"}) \cdot \max\limits_{i} \left[ \delta_2(i) \cdot P(\text{"today"} \mid X_2 = i) \right] && \text{Viterbi recurrence} \\
+&& &= (0.60) \cdot (0.0420) && \text{Multiply maximal incoming value by sensor likelihood} \\
+&& &= 0.0252 && \text{Trellis probability for today at } t=3 \\
+\end{alignat*}$$
 
 #### Destination State 2: $X_3 = \text{"tonight"}$
 1. **Evaluate Incoming Branches**:
@@ -344,14 +348,15 @@ At $t = 3$, we expand to candidate states in $S_3 = \{\text{"today"}, \text{"ton
    * Path from "scream": $\delta_2(\text{"scream"}) \cdot P(\text{"tonight"} \mid \text{"scream"}) = (0.0600) \cdot (0.30) = 0.0180$
 
 2. **Select Maximum and Assign Backpointer**:
-   $$\max(0.0360, 0.0180) = 0.0360 \implies \psi_3(\text{"tonight"}) = \text{"cream"}$$
+$$\max(0.0360, 0.0180) = 0.0360 \implies \psi_3(\text{"tonight"}) = \text{"cream"}$$
 
 3. **Incorporate Acoustic Evidence $P(e_3 \mid \text{"tonight"}) = 0.30$**:
-   $$\begin{alignat*}{4}
-   &&\delta_3(\text{"tonight"}) &= P(e_3 \mid \text{"tonight"}) \cdot \max\limits_{i} \left[ \delta_2(i) \cdot P(\text{"tonight"} \mid X_2 = i) \right] && \text{Viterbi recurrence} \\
-   && &= (0.30) \cdot (0.0360) && \text{Multiply maximal incoming value by sensor likelihood} \\
-   && &= 0.0108 && \text{Trellis probability for tonight at } t=3 \\
-   \end{alignat*}$$
+
+$$\begin{alignat*}{4}
+&&\delta_3(\text{"tonight"}) &= P(e_3 \mid \text{"tonight"}) \cdot \max\limits_{i} \left[ \delta_2(i) \cdot P(\text{"tonight"} \mid X_2 = i) \right] && \text{Viterbi recurrence} \\
+&& &= (0.30) \cdot (0.0360) && \text{Multiply maximal incoming value by sensor likelihood} \\
+&& &= 0.0108 && \text{Trellis probability for tonight at } t=3 \\
+\end{alignat*}$$
 
 #### Global Termination Step
 Having reached the sequence horizon $T = 3$, we identify the optimal terminal state $x_T^*$ by taking the global maximum across all candidate states at time $T$:
