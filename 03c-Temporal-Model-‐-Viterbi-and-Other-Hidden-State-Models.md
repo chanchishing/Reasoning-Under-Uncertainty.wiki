@@ -125,6 +125,95 @@ $$\max(a \cdot b, a \cdot c) = a \cdot \max(b, c) \quad \text{for } a \ge 0$$
 This algebraic property allows us to push the maximization operators inward through the product terms, converting an intractable global combinatorial search into a sequence of local polynomial-time recursions.
 
 ### 1.2.3 Formal Derivation of the Viterbi Trellis Equation ($\delta_t$) via Dynamic Programming
+
+To formalize the dynamic programming recursion, we define the **Viterbi trellis state variable** $\delta_t(j)$.
+
+#### 1.2.3.1 Definition of $\delta_t(j)$ and the Base Step ($t = 1$)
+
+For any time slice $t \ge 1$ and any candidate state $s_j \in S$, $\delta_t(j)$ represents the maximum joint probability of the most likely partial hidden state sequence $(x_1, x_2, \dots, x_{t-1})$ ending in state $X_t = s_j$, while accounting for all evidence observed from time $1$ up to time $t$:
+
+$$\delta_t(j) = \max\limits_{x_1, x_2, \dots, x_{t-1}} P(x_1, x_2, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t})$$
+
+##### Base Step ($t = 1$)
+At the initial time slice $t = 1$, no historical states exist to optimize over. By the product rule of probability:
+
+$$\begin{alignat*}{4}
+&&\delta_1(j) &= P(X_1 = s_j, e_1) && \text{Definition of } \delta_1(j) \text{ at } t=1 \\
+&& &= P(X_1 = s_j) P(e_1 \mid X_1 = s_j) && \text{Product Rule of Probability} \\
+\end{alignat*}$$
+
+where $P(X_1 = s_j)$ is the prior probability of state $s_j$ and $P(e_1 \mid X_1 = s_j)$ is the initial sensor likelihood.
+
+#### 1.2.3.2 Unrolled Bayesian Network Topology and Inductive Step Derivation ($t \ge 2$)
+
+To derive the inductive transition for $t \ge 2$, we analyze the conditional independence properties (d-separation) of the unrolled temporal Bayesian Network DAG:
+
+```mermaid
+graph TD
+    Past["Past History: {x_{1:t-1}, e_{1:t-1}}"] --> XtMinus1["X_{t-1}"]
+    XtMinus1 --> Xt["X_t"]
+    Xt --> Et["e_t"]
+```
+
+In this directed graphical model:
+1. The only parent (direct cause) of the hidden state $X_t$ is its immediate predecessor $X_{t-1}$. Conditioned on $X_{t-1}$, $X_t$ is d-separated from all past states $(x_1, \dots, x_{t-2})$ and all past evidence $\overrightarrow{e}_{1:t-1}$ (**First-Order Markov Property**).
+2. The only parent (direct cause) of the evidence variable $e_t$ is the current hidden state $X_t$. Conditioned on $X_t$, $e_t$ is d-separated from the entire past history $\{x_{1:t-1}, \overrightarrow{e}_{1:t-1}\}$ (**Sensor Markov Property**).
+
+##### Comprehensive Multi-Line Mathematical Derivation
+
+We now rigorously expand $\delta_t(j)$ from first principles using the standard multi-line alignment environment:
+
+$$\begin{alignat*}{4}
+&&\delta_t(j) &= \max\limits_{x_1, \dots, x_{t-1}} P(x_1, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t}) && \text{Definition of } \delta_t(j) \\
+&& &= \max\limits_{x_1, \dots, x_{t-1}} P(x_1, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t-1}, e_t) && \text{Partition evidence into past } \overrightarrow{e}_{1:t-1} \text{ and present } e_t \\
+&& &= \max\limits_{x_1, \dots, x_{t-1}} \left[ P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(X_t = s_j, e_t \mid x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \right] && \text{General Product Rule: } P(U, V) = P(U) P(V \mid U) \\
+&& &= \max\limits_{x_1, \dots, x_{t-1}} \left[ P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(X_t = s_j \mid x_{1:t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(e_t \mid X_t = s_j, x_{1:t-1}, \overrightarrow{e}_{1:t-1}) \right] && \text{Chain Rule on conditional joint term} \\
+&& &= \max\limits_{x_1, \dots, x_{t-1}} \left[ P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(X_t = s_j \mid x_{t-1}) \cdot P(e_t \mid X_t = s_j) \right] && \because \text{d-separation: First-Order Markov and Sensor Markov properties} \\
+&& &= \max\limits_{x_{t-1}} \max\limits_{x_1, \dots, x_{t-2}} \left[ P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(X_t = s_j \mid x_{t-1}) \cdot P(e_t \mid X_t = s_j) \right] && \text{Decompose global maximization into nested searches} \\
+&& &= P(e_t \mid X_t = s_j) \cdot \max\limits_{x_{t-1}} \left[ P(X_t = s_j \mid x_{t-1}) \cdot \max\limits_{x_1, \dots, x_{t-2}} P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \right] && \text{Distributive property of } \max \text{ over non-negative products} \\
+&& &= P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} \left[ P(X_t = s_j \mid X_{t-1} = s_i) \cdot \max\limits_{x_1, \dots, x_{t-2}} P(x_1, \dots, X_{t-1} = s_i, \overrightarrow{e}_{1:t-1}) \right] && \text{Iterate predecessor over discrete state space } S = \{s_1, \dots, s_N\} \\
+&& &= P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} \left[ P(X_t = s_j \mid X_{t-1} = s_i) \cdot \delta_{t-1}(i) \right] && \because \delta_{t-1}(i) \triangleq \max\limits_{x_1, \dots, x_{t-2}} P(x_1, \dots, X_{t-1} = s_i, \overrightarrow{e}_{1:t-1}) \\
+&& &= P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} \left[ \delta_{t-1}(i) \cdot P(X_t = s_j \mid X_{t-1} = s_i) \right] && \text{Commutative property of scalar multiplication} \\
+\end{alignat*}$$
+
+#### 1.2.3.3 Computer Science Intuition: Variable Scoping and Dynamic Programming Memoization
+
+For students with a Computer Science background, the algebraic transformations between lines 4, 5, and 6 of the inductive derivation can be understood directly through compiler optimizations and dynamic programming:
+
+##### 1. Line 5 to Line 7: Loop Nesting and Loop-Invariant Hoisting
+In line 5, we evaluate a single joint search over all candidate trajectories $(x_1, \dots, x_{t-1})$. We split this single loop into two nested loops:
+* An **outer loop** iterating over the immediate predecessor state $x_{t-1}$.
+* An **inner loop** iterating over the historical state trajectory $(x_1, \dots, x_{t-2})$.
+
+Because multiplication distributes over the maximum operator for non-negative values ($\max(c \cdot a, c \cdot b) = c \cdot \max(a, b)$ for $c \ge 0$), any factor that does not depend on an index can be hoisted out of that loop:
+* **The sensor model factor $P(e_t \mid X_t = s_j)$:** Does not depend on any past state $(x_1, \dots, x_{t-1})$. It is loop-invariant across the entire search space and is hoisted completely outside all maximization operators.
+* **The transition model factor $P(X_t = s_j \mid x_{t-1})$:** Depends strictly on the immediate predecessor $x_{t-1}$, but is completely independent of the older history $(x_1, \dots, x_{t-2})$. Inside the outer loop (where $x_{t-1}$ is fixed), this term is invariant with respect to the inner maximization and is hoisted out of the inner loop into the outer loop.
+
+##### 2. Line 7 to Line 9: Bellman's Principle and Memoization ($O(1)$ Table Lookup)
+In line 7, the remaining inner expression evaluates:
+
+$$\max\limits_{x_1, \dots, x_{t-2}} P(x_1, \dots, x_{t-2}, X_{t-1} = s_i, \overrightarrow{e}_{1:t-1})$$
+
+By definition, this inner maximization is the exact mathematical definition of $\delta_{t-1}(i)$—the optimal score of reaching state $s_i$ at time slice $t-1$.
+
+Instead of executing an exponential recursive search over all historical sequences $(x_1, \dots, x_{t-2})$, **Bellman's Principle of Optimality** ensures that the optimal path to state $s_j$ at time $t$ must consist of an optimal sub-path to some state $s_i$ at time $t-1$, followed by a single transition from $s_i$ to $s_j$. We simply replace the inner maximization with the memoized entry $\delta_{t-1}(i)$ stored in our dynamic programming trellis table:
+
+```
+Exponential Historical Search  ==>  O(1) Memoized Table Lookup: delta_{t-1}(i)
+```
+
+#### 1.2.3.4 The Canonical Viterbi Trellis Recurrence
+
+The final resulting recurrence equation expresses the value of each trellis cell $\delta_t(j)$ as a local computation over the $N$ cells of the preceding column:
+
+$$\delta_t(j) = P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} \left[ \delta_{t-1}(i) \cdot P(X_t = s_j \mid X_{t-1} = s_i) \right]$$
+
+This achieves the reduction from exponential complexity $O(t \cdot N^t)$ to polynomial time $O(t \cdot N^2)$.
+
+
+
+
+### 1.2.3 Formal Derivation of the Viterbi Trellis Equation ($\delta_t$) via Dynamic Programming
 To formalize the dynamic programming recursion, we define the **Viterbi trellis state variable** $\delta_t(j)$.
 
 #### Definition of $\delta_t(j)$
