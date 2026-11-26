@@ -206,44 +206,6 @@ $$\delta_t(j) = P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} 
 
 This achieves the reduction from exponential complexity $O(t \cdot N^t)$ to polynomial time $O(t \cdot N^2)$.
 
-
-
-
-### 1.2.3 Formal Derivation of the Viterbi Trellis Equation ($\delta_t$) via Dynamic Programming
-To formalize the dynamic programming recursion, we define the **Viterbi trellis state variable** $\delta_t(j)$.
-
-#### Definition of $\delta_t(j)$
-For any time slice $t \ge 1$ and any state $s_j \in S$, $\delta_t(j)$ represents the maximum joint probability of the most likely partial state sequence $(x_1, x_2, \dots, x_{t-1})$ ending in state $X_t = s_j$, while accounting for all evidence observed up to time $t$:
-
-$$\delta_t(j) = \max\limits_{x_1, x_2, \dots, x_{t-1}} P(x_1, x_2, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t})$$
-
-We now derive the recursive formula for $\delta_t(j)$ from the unrolled Bayesian Network factorization using the standard multi-line alignment environment.
-
-#### Base Step ($t = 1$)
-At the initial time slice $t = 1$, no previous states exist to maximize over. By definition of the joint probability:
-
-$$\begin{alignat*}{4}
-&&\delta_1(j) &= P(X_1 = s_j, e_1) && \text{Definition of } \delta_1(j) \\
-&& &= P(X_1 = s_j) P(e_1 \mid X_1 = s_j) && \text{Product Rule of Probability} \\
-\end{alignat*}$$
-
-#### Inductive Step ($t \ge 2$)
-We now expand $\delta_t(j)$ by partitioning the evidence into past evidence $\overrightarrow{e}\_{1:t-1}$ and current evidence $e_t$, and conditioning on the predecessor state $X\_{t-1}$:
-
-$$\begin{alignat*}{4}
-&&\delta_t(j) &= \max\limits_{x_1, \dots, x_{t-1}} P(x_1, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t}) && \text{Definition of } \delta_t(j) \\
-&& &= \max\limits_{x_1, \dots, x_{t-1}} P(x_1, \dots, x_{t-1}, X_t = s_j, \overrightarrow{e}_{1:t-1}, e_t) && \text{Partition evidence into } \overrightarrow{e}_{1:t-1} \text{ and } e_t \\
-&& &= \max\limits_{x_1, \dots, x_{t-1}} \left[ P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(X_t = s_j, e_t \mid x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \right] && \text{General Product Rule of Probability} \\
-&& &= \max\limits_{x_1, \dots, x_{t-1}} \left[ P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \cdot P(X_t = s_j \mid x_{t-1}) \cdot P(e_t \mid X_t = s_j) \right] && \because \text{First-Order Markov and Sensor Markov properties} \\
-&& &= P(e_t \mid X_t = s_j) \cdot \max\limits_{x_{t-1}} \left[ P(X_t = s_j \mid x_{t-1}) \cdot \max\limits_{x_1, \dots, x_{t-2}} P(x_1, \dots, x_{t-1}, \overrightarrow{e}_{1:t-1}) \right] && \text{Distributive property of } \max \text{ over non-negative products} \\
-&& &= P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} \left[ P(X_t = s_j \mid X_{t-1} = s_i) \cdot \delta_{t-1}(i) \right] && \because \delta_{t-1}(i) = \max\limits_{x_1, \dots, x_{t-2}} P(x_1, \dots, X_{t-1} = s_i, \overrightarrow{e}_{1:t-1}) \\
-\end{alignat*}$$
-
-#### The Master Viterbi Forward Recurrence
-Reordering terms yields the canonical Viterbi equation:
-
-$$\delta_t(j) = P(e_t \mid X_t = s_j) \cdot \max\limits_{i \in \{1, \dots, N\}} \left[ \delta_{t-1}(i) \cdot P(X_t = s_j \mid X_{t-1} = s_i) \right]$$
-
 ### 1.2.4 Optimal Substructure and the Backpointer Function ($\psi_t$)
 The scalar value $\delta_t(j)$ records the *probability* of the best path reaching state $s_j$ at time $t$. However, knowing the probability alone does not reveal which sequence of states produced that maximum.
 
