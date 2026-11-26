@@ -419,11 +419,15 @@ graph TD
 
 ### 1.4.1 The Trellis Graph and Dynamic Programming Representation
 The computational structure of the Viterbi algorithm is naturally visualized as a **trellis diagram** (or lattice). In a trellis:
+>>>>(Note on visual layout: In standard literature, the trellis is traditionally drawn horizontally with time on the $X$-axis and states on the $Y$-axis. In our flow diagram above, the diagram is transposed to flow top-to-bottom to fit screen width.)
+
 * The horizontal axis represents discrete time slices $t \in \{1, 2, \dots, T\}$.
 * The vertical axis at each time slice represents the set of candidate states $S = \{s_1, s_2, \dots, s_N\}$.
 * Edges represent directed state transitions from $X_{t-1} = s_i$ to $X_t = s_j$, weighted by $\delta_{t-1}(i) \cdot P(s_j \mid s_i)$.
 
 Rather than expanding an exponential tree of $N^t$ trajectories, the trellis merges all historical trajectories entering state $s_j$ at time $t$ into a single optimal representative. Any path that reaches state $s_j$ sub-optimally is pruned immediately because it can never form part of a globally optimal sequence.
+
+
 
 ### 1.4.2 Time and Space Complexity Analysis ($O(t \cdot |S|^2)$ vs. $O(t \cdot |S|)$)
 Let $T$ denote the total number of time steps, and let $|S| = N$ denote the number of discrete states in the hidden state space.
