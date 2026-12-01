@@ -575,7 +575,7 @@ where $\overrightarrow{T}$ is the transition matrix and $\overrightarrow{O}\_{k+
 ## 3.4 Combined Smoothing Formulation (Forward-Backward Pointwise Fusion)
 
 ### 3.4.1 Fusion Equation
-Once the forward message $\overrightarrow{f}_{1:k} = P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:k})$ has been computed by the filtering pass and the backward message $\overrightarrow{b}_{k+1:t} = P(\overrightarrow{e}_{k+1:t} \mid \overrightarrow{X}_k)$ has been computed by the backward pass, the smoothed posterior distribution over $\overrightarrow{X}_k$ is obtained by their pointwise (Hadamard) product:
+Once the forward message $\overrightarrow{f}\_{1:k} = P(\overrightarrow{X}_k \mid \overrightarrow{e}\_{1:k} )$ has been computed by the filtering pass and the backward message $\overrightarrow{b}\_{k+1:t} = P(\overrightarrow{e}\_{k+1:t} \mid \overrightarrow{X}_k)$ has been computed by the backward pass, the smoothed posterior distribution over $\overrightarrow{X}_k$ is obtained by their pointwise (Hadamard) product:
 
 $$P(\overrightarrow{X}_k \mid \overrightarrow{e}_{1:t}) = \alpha \left( \overrightarrow{f}_{1:k} \times \overrightarrow{b}_{k+1:t} \right)$$
 
