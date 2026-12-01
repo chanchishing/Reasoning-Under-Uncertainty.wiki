@@ -338,13 +338,18 @@ To evaluate candidate policies under an infinite horizon, we must define how rew
 
 ### 2.4.1 State Sequences and Additive Utility
 Let an agent's execution of a policy generate an environmental history $h$, defined as an infinite trajectory of states:
+
 $$h = \langle s_0, s_1, s_2, s_3, \dots \rangle$$
+
 Under a pure additive reward formulation, the utility of this history, denoted $U_h$, is the sum of rewards received at each step:
+
 $$U_h(s_0, s_1, s_2, \dots) = \sum\limits_{t=0}^{\infty} R(s_t)$$
 
 #### The Infinite Sum Problem
 If the horizon is infinite and non-terminal states yield continuous non-zero rewards, the simple additive sum can diverge:
+
 $$\lim\limits_{T \to \infty} \sum\limits_{t=0}^{T} R(s_t) = \pm \infty$$
+
 When all infinite paths yield $\pm \infty$, the agent cannot mathematically distinguish between a good policy and a bad policy.
 
 ### 2.4.2 Geometric Discounting
