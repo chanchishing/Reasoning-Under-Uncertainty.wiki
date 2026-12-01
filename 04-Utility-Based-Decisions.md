@@ -374,14 +374,14 @@ $$
 #### 2.4.3.1 Bounded Utility Guarantee
 Suppose the environmental reward is strictly bounded by a maximum magnitude $R_{\max}$:
 
-$$|R(s)| \le R_{\max}, \quad \forall s \in S$$
+$$\bigl|R(s) \bigr| \le R_{\max}, \quad \forall s \in S$$
 
 The maximum possible cumulative utility of any infinite trajectory is bounded by the sum of an infinite geometric series:
 
 $$
 \begin{alignat*}{4}
 && |U_h| &= \left| \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \right| && \\
-&& &\le \sum\limits_{t=0}^{\infty} \gamma^t |R(s_t)| && \text{Triangle inequality for real number $|a+b| \le |a|+|b|$} \\
+&& &\le \sum\limits_{t=0}^{\infty} \gamma^t \bigl| R(s_t) \bigr| && \text{Triangle inequality for real number $|a+b| \le |a|+|b|$} \\
 && &\le R_{\max} \sum\limits_{t=0}^{\infty} \gamma^t && \text{Bound each term by } R_{\max} \\
 && &= \dfrac{R_{\max}}{1 - \gamma} && \text{Sum of infinite geometric series for } \gamma \in [0, 1) \\
 \end{alignat*}
@@ -402,7 +402,8 @@ The magnitude of $\gamma$ dictates how the agent weighs immediate feedback again
 Because environmental transitions are stochastic, an agent starting in state $s$ does not generate a single deterministic trajectory $h$, but rather a probability distribution over trajectories.
 
 The **Utility of a State** $U(s)$ under policy $\pi$ is formally defined as the expected sum of discounted rewards:
-$$U^{\pi}(s) = \mathbb{E}\left[ \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \;\middle|\; s_0 = s, \pi \right]$$
+
+$$U^{\pi}(s) = \mathbb{E}\left[ \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \\;\middle|\\; s_0 = s, \pi \right]$$
 
 This formulation establishes that the utility of a state encompasses both:
 1. The **immediate living reward** $R(s)$.
