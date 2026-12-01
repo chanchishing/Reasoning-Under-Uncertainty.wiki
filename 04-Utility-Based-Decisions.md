@@ -381,7 +381,7 @@ The maximum possible cumulative utility of any infinite trajectory is bounded by
 $$
 \begin{alignat*}{4}
 && |U_h| &= \left| \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \right| && \\
-&& &\le \sum\limits_{t=0}^{\infty} \gamma^t |R(s_t)| && \text{Triangle inequality} \\
+&& &\le \sum\limits_{t=0}^{\infty} \gamma^t |R(s_t)| && \text{Triangle inequality for real number $|a+b| \le |a|+|b|$} \\
 && &\le R_{\max} \sum\limits_{t=0}^{\infty} \gamma^t && \text{Bound each term by } R_{\max} \\
 && &= \dfrac{R_{\max}}{1 - \gamma} && \text{Sum of infinite geometric series for } \gamma \in [0, 1) \\
 \end{alignat*}
