@@ -53,7 +53,7 @@ where the $i$-th entry of $\overrightarrow{p}_{s, a}$ is $P(s_i \mid s, a)$ and 
 #### 1.2.3 Principle of Maximum Expected Utility (MEU)
 A rational agent adheres to the **Principle of Maximum Expected Utility (MEU)**, selecting the action $a^*$ that maximizes expected utility from the set of candidate actions $A$:
 
-$$a^* = \arg\max\limits_{a \in A} EU(a \mid s) = \arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
+$$a^* = \underset{a \in A}{\text{argmax}} \\; EU(a \mid s) = \underset{a \in A}{\text{argmax}} \\; \sum\limits_{s'} P(s' \mid s, a) U(s')$$
 
 In sequential decision settings, MEU extends beyond immediate payoff. An action with high immediate utility that places the agent in a hazardous downstream state with low future utilities is suboptimal compared to a conservative action that consistently routes the agent toward sustainable long-term rewards.
 
@@ -67,12 +67,12 @@ graph TD
     EU2 --> MEU
 ```
 
-### 1.3 Canonical Grid World Formulation (4 × 3 Grid)
+### 1.3 Canonical Grid World Formulation
 
-To formalize sequential decision problems, the lecture adopts the standard $4 \times 3$ grid world benchmark introduced by Russell and Norvig.
+To formalize sequential decision problems, the lecture adopts a 3-rows and 4-columns grid world benchmark introduced by Russell and Norvig.
 
 #### 1.3.1 Environment Topology and Reward Structure
-The environment consists of a discrete 2D grid of size $4 \times 3$:
+The environment consists of a discrete 2D grid of size 3-rows and 4-columns:
 * **Start State**: The agent begins at coordinate $(1, 1)$ located at the bottom-left corner.
 * **Obstacle**: Coordinate $(2, 2)$ contains an impassable wall. Attempting to enter $(2, 2)$ causes the agent to bounce back to its originating cell.
 * **Terminal States**:
@@ -85,16 +85,42 @@ The environment consists of a discrete 2D grid of size $4 \times 3$:
   * **Incentivizing Efficiency**: A negative reward penalizes delay, compelling the agent to seek the $+1$ terminal state via the most direct path.
   * **Avoiding Infinite Loops**: If non-terminal states carried positive rewards ($R(s) > 0$), the agent would intentionally wander indefinitely within safe cells to accumulate infinite reward without ever exiting.
 
-```
-+---+---+---+---+
-| 3 |   |   |   |+1 |  <- Goal Terminal State
-+---+---+---+---+
-| 2 |   |###|   |-1 |  <- Penalty Terminal State (### = Obstacle)
-+---+---+---+---+
-| 1 | S |   |   |   |  <- S: Start State (1,1)
-+---+---+---+---+
-      1   2   3   4
-```
+<table>
+  <thead>
+    <tr>
+      <th align="center"><i>y</i> \ <i>x</i></th>
+      <th align="center">1</th>
+      <th align="center">2</th>
+      <th align="center">3</th>
+      <th align="center">4</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th align="center">3</th>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+      <td align="center"><b>+1</b><br><i>(Goal)</i></td>
+    </tr>
+    <tr>
+      <th align="center">2</th>
+      <td align="center">&nbsp;</td>
+      <td align="center"><b>[ Obstacle ]</b></td>
+      <td align="center">&nbsp;</td>
+      <td align="center"><b>-1</b><br><i>(Penalty)</i></td>
+    </tr>
+    <tr>
+      <th align="center">1</th>
+      <td align="center"><b>Start</b><br>(1, 1)</td>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+    </tr>
+  </tbody>
+</table>
+
+
 
 #### 1.3.2 Stochastic Transition Dynamics
 The agent can attempt four discrete actions:
