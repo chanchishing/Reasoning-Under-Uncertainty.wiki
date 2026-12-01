@@ -127,9 +127,9 @@ The agent can attempt four discrete actions:
 $$A = \{\text{Up}, \text{Down}, \text{Left}, \text{Right}\}$$
 
 The transition model is stochastic rather than deterministic. When the agent attempts an action:
-* **Intended Direction**: The agent successfully moves in the commanded direction with probability $0.80$ ($80\%$).
-* **Left Divergence**: The agent veers $90^\circ$ to the left of the intended direction with probability $0.10$ ($10\%$).
-* **Right Divergence**: The agent veers $90^\circ$ to the right of the intended direction with probability $0.10$ ($10\%$).
+* **Intended Direction**: The agent successfully moves in the commanded direction with probability $0.80$ ($80\\%$).
+* **Left Divergence**: The agent veers $90^\circ$ to the left of the intended direction with probability $0.10$ ($10\\%$).
+* **Right Divergence**: The agent veers $90^\circ$ to the right of the intended direction with probability $0.10$ ($10\\%$).
 * **Boundary Collisions**: If an intended movement or orthogonal deflection collides with an outer grid boundary or the obstacle at $(2, 2)$, the agent bounces off the barrier and remains in its current cell.
 
 ```mermaid
@@ -160,7 +160,7 @@ Mathematically, for any sequence of historical states and actions $s_0, a_0, s_1
 
 $$P(s_{t+1} \mid s_t, a_t, s_{t-1}, a_{t-1}, \dots, s_0, a_0) = P(s_{t+1} \mid s_t, a_t)$$
 
-In the $4 \times 3$ grid, if the agent arrives at cell $(1, 3)$, the transition probability of moving into $(2, 3)$ under action $\text{Right}$ is identically $0.80$, regardless of whether the agent took a direct two-step path from $(1, 1)$ or wandered through multiple cycles. Path history is discarded because the state description is conditionally complete.
+In our grid, if the agent arrives at cell $(1, 3)$, the transition probability of moving into $(2, 3)$ under action $\text{Right}$ is identically $0.80$, regardless of whether the agent took a direct two-step path from $(1, 1)$ or wandered through multiple cycles. Path history is discarded because the state description is conditionally complete.
 
 ### 1.4 From Fixed Action Sequences to Contingent Policies
 
