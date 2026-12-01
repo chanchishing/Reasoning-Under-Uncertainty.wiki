@@ -179,6 +179,7 @@ To operate rationally in uncertain environments, an agent requires a **closed-lo
 $$\pi: S \to A$$
 
 A policy is a function that maps every reachable state $s \in S$ to a prescribed action $a \in A$:
+
 $$\pi(s) = a$$
 
 * **Contingency Planning**: Rather than prescribing a fixed temporal sequence, a policy dictates what action to execute conditionally upon whichever state the agent actually occupies.
