@@ -196,3 +196,203 @@ graph TD
     NextState --> State
 ```
 
+# 2. Markov Decision Processes (MDP) and Policy Structures
+
+A sequential decision problem in a fully observable, stochastic environment with Markovian transitions and additive rewards is formally designated as a **Markov Decision Process (MDP)**. In this section, we formulate the mathematical structure of an MDP, define policies, examine how environmental constraints (such as living rewards and time horizons) fundamentally alter agent behavior, and establish the geometric discounting mechanism for cumulative utility.
+
+## 2.1 Formal Mathematical Definition of an MDP
+
+A Markov Decision Process provides the foundational framework for modeling decision-making where outcomes are partly random and partly under the control of a decision-maker.
+
+Formally, an MDP is defined as a 5-tuple:
+
+$$(S, A, P, R, \gamma)$$
+
+The semantic meaning and operational role of each element in the 5-tuple are defined as follows:
+
+### 2.1.1 The State Space $S$
+The set of all valid environmental states:
+$$S = \\{s_1, s_2, \dots, s_n\\}$$
+* In the canonical grid world, each non-obstacle cell represents an environmental state identified by its Cartesian coordinates $(x, y)$.
+* **Initial State**: A designated starting state $s_0 \in S$ (e.g., coordinate $(1, 1) $).
+* **Terminal States**: Absorbing states (e.g., $(4, 3)$ with reward $+1$, and $(4, 2)$ with reward $-1$) from which no further actions or transitions occur once entered.
+
+### 2.1.2 The Action Space $A$ (or $A(s) $)
+The set of discrete actions available to the agent:
+
+$$A = \\{\text{Up}, \text{Down}, \text{Left}, \text{Right}\\}$$
+
+In general MDP formulations, the set of allowed actions can be state-dependent, denoted as $A(s) \subseteq A$.
+
+### 2.1.3 The Transition Model $P(s' \mid s, a)$
+The transition probability function defines the probability of transitioning from state $s$ to state $s'$ when executing action $a$:
+
+$$P(s' \mid s, a) = P(S_{t+1} = s' \mid S_t = s, A_t = a)$$
+
+Because transition dynamics satisfy the **Markov Property**, the probability distribution over next states depends exclusively on the current state $s$ and chosen action $a$, remaining conditionally independent of the historical trajectory:
+
+$$\sum\limits_{s' \in S} P(s' \mid s, a) = 1, \quad \forall s \in S, \forall a \in A$$
+
+From a linear algebra perspective, for any fixed action $a$, the transition probabilities form a row-stochastic transition matrix $T_a$ of size $|S| \times |S|$, where row $i$ represents $\overrightarrow{p}_{s_i, a}$ and sums to $1$.
+
+### 2.1.4 The Reward Function $R(s)$ (or $R(s, a, s') $)
+A real-valued feedback signal provided by the environment. In the lecture's formulation, rewards are state-dependent maps each state $s \in S$ to a real-valued scalar:
+
+$$R: S \to \text{Real Number}$$
+
+* Non-terminal states carry a living reward $R(s)$ (e.g., $-0.04$).
+* Terminal states carry definitive terminal rewards (e.g., $R((4, 3)) = +1$ and $R((4, 2)) = -1$).
+
+### 2.1.5 The Discount Factor $\gamma$
+A tunable hyperparameter constrained to the half-open interval:
+$$\gamma \in [0, 1)$$
+The discount factor models the decaying present value of future rewards, ensuring mathematical convergence in infinite horizons and governing the agent's temporal preference (balancing immediate gratification versus long-term returns).
+
+## 2.2 Policy Representation and the Optimal Policy $\pi^*$
+
+The primary objective when solving an MDP is to derive a **policy**.
+
+### 2.2.1 Mathematical Representation of a Policy $\pi$
+A policy $\pi$ is a mapping from states to actions:
+$$\pi: S \to A$$
+For any state $s$, $\pi(s)$ denotes the action the agent prescribes:
+$$\pi(s) = a \in A$$
+* **Closed-Loop Contingency**: A policy is not an open-loop sequence of actions $(\langle a_1, a_2, \dots \rangle)$. Because actions are stochastic, an agent cannot predict with certainty which state it will occupy at step $t$. A policy functions as a comprehensive lookup table: regardless of which state $s$ the agent is deflected into, $\pi(s)$ immediately provides the optimal response.
+
+### 2.2.2 The Optimal Policy $\pi^*$
+A policy is evaluated by the expected cumulative utility it yields when executed by an agent. Different policies produce different expected returns.
+
+The **Optimal Policy**, denoted $\pi^*$, is the policy that achieves the maximum expected utility across all states:
+$$\pi^* = \arg\max\limits_{\pi} U^{\pi}(s), \quad \forall s \in S$$
+For a given state $s$, $\pi^*(s)$ prescribes the specific action that maximizes long-term expected returns, accounting for both immediate living rewards and downstream probabilistic outcomes.
+
+## 2.3 Environmental Constraints Shaping Agent Behavior
+
+The specific policy $\pi^*$ an agent adopts is sensitive to environmental parameters, primarily the magnitude of the living reward $R(s)$ and the duration of the time horizon.
+
+### 2.3.1 Sensitivity Analysis of Living Rewards $R(s)$
+The living reward $R(s)$ acts as an operational regulator governing how the agent balances risk, exploration, and exit urgency.
+
+```mermaid
+graph TD
+    RewardType[Living Reward Magnitude R s] --> Pos[Positive: R s > 0]
+    RewardType --> SmallNeg[Slightly Negative: e.g. R s = -0.04]
+    RewardType --> LargeNeg[Moderately Negative: e.g. R s = -0.4]
+    RewardType --> ExtremeNeg[Extremely Negative: e.g. R s < -1.0]
+
+    Pos --> BehaviorPos[Infinite Wandering / Avoid Exits]
+    SmallNeg --> BehaviorSmallNeg[Balanced Efficiency: Cautious Route to +1]
+    LargeNeg --> BehaviorLargeNeg[Risk-Tolerant: Direct Reckless Path to +1]
+    ExtremeNeg --> BehaviorExtremeNeg[Suicidal: Immediate Exit via -1 Penalty]
+```
+
+1. **Positive Living Reward ($R(s) > 0$)**:
+   * If remaining alive yields positive utility, the agent has no incentive to exit the environment.
+   * **Behavior**: The agent will deliberately wander forever within non-terminal states, repeatedly accumulating positive living rewards and actively avoiding both the $+1$ and $-1$ terminal exits.
+
+2. **Slightly Negative Living Reward ($R(s) = -0.04$)**:
+   * A mild step cost penalizes unnecessary delay while keeping the $-1$ penalty severely undesirable compared to a few extra exploratory steps.
+   * **Behavior**: The agent acts with **balanced caution**. In cell $(3, 1)$, for instance, instead of moving directly East toward cell $(4, 1)$—which risks an accidental deflection upward into the $-1$ terminal state at $(4, 2)$—the optimal policy chooses to route West and around the central barrier, prioritizing safety over speed.
+
+3. **Moderately Negative Living Reward (e.g., $R(s) = -0.4$)**:
+   * The cost of living per step becomes substantial relative to the terminal outcomes.
+   * **Behavior**: The agent becomes willing to accept higher risks of accidental failure to reach the $+1$ exit sooner. Rather than taking a safe, prolonged detour around obstacles, the agent will move along paths immediately adjacent to the $-1$ terminal hazard.
+
+4. **Extremely Negative Living Reward (e.g., $R(s) \le -1.0$)**:
+   * Remaining in the environment for even a single additional step inflicts a penalty worse than or equal to entering the $-1$ exit.
+   * **Behavior**: The agent exhibits "suicidal" behavior. Accumulating even two steps of living cost ($-2.0$) is worse than taking the immediate $-1$ exit. Consequently, if starting near the $-1$ terminal state, the agent will intentionally leap into the penalty exit simply to terminate the process and halt further losses.
+
+### 2.3.2 Time Horizons: Finite vs. Infinite
+
+The length of time an agent is allotted to operate dramatically impacts whether its optimal policy remains constant over time.
+
+```mermaid
+graph TD
+    Horizon[Time Horizon Formulation] --> Finite[Finite Horizon: Time Limit n Steps]
+    Horizon --> Infinite[Infinite Horizon: No Step Limit]
+
+    Finite --> NonStationary[Policy is Non-Stationary: pi_t s Depends on Time Remaining]
+    Infinite --> Stationary[Policy is Stationary: pi s is Time-Invariant]
+```
+
+#### 2.3.2.1 Finite Time Horizon
+In a finite horizon setting, the process terminates after a fixed number of steps $n$:
+* Decisions made at time step $t \ge n$ have zero consequence on cumulative utility.
+* **Non-Stationary Optimal Policy**: The optimal action depends not only on the current state $s$, but also on the remaining time steps $(n - t)$.
+  * **Short Horizon ($n = 3$)**: With only 3 steps remaining, an agent situated far from the goal has no time for conservative detours. It must rush aggressively along the most direct path toward the $+1$ goal, accepting high risks of deflection into the $-1$ penalty state because a safe detour cannot reach the goal before time expires.
+  * **Long Horizon ($n = 100$)**: The agent has ample time to navigate carefully, allowing it to adopt a cautious policy that skirts far away from hazards.
+* Formally, the policy must be indexed by time: $\pi_t(s)$.
+
+#### 2.3.2.2 Infinite Time Horizon
+In an infinite horizon setting, there is no fixed terminal deadline; the agent interacts with the environment indefinitely until a terminal state is reached:
+* **Stationary Optimal Policy**: The optimal decision rules are **time-invariant**. Because an infinite future remains ahead regardless of how many steps have elapsed, the desirability of being in state $s$ at $t = 0$ is identical to the desirability of being in state $s$ at $t = 1000$.
+* Formally:
+  $$\pi(s, t) = \pi(s)$$
+* All subsequent discussions and algorithmic developments (Value Iteration and Policy Iteration) operate under the **infinite horizon stationary policy** framework.
+
+## 2.4 Cumulative Utility and Discounted Rewards
+
+To evaluate candidate policies under an infinite horizon, we must define how rewards accumulated across a sequence of states translate into a single scalar utility value.
+
+### 2.4.1 State Sequences and Additive Utility
+Let an agent's execution of a policy generate an environmental history $h$, defined as an infinite trajectory of states:
+$$h = \langle s_0, s_1, s_2, s_3, \dots \rangle$$
+Under a pure additive reward formulation, the utility of this history, denoted $U_h$, is the sum of rewards received at each step:
+$$U_h(s_0, s_1, s_2, \dots) = \sum\limits_{t=0}^{\infty} R(s_t)$$
+
+#### The Infinite Sum Problem
+If the horizon is infinite and non-terminal states yield continuous non-zero rewards, the simple additive sum can diverge:
+$$\lim\limits_{T \to \infty} \sum\limits_{t=0}^{T} R(s_t) = \pm \infty$$
+When all infinite paths yield $\pm \infty$, the agent cannot mathematically distinguish between a good policy and a bad policy.
+
+### 2.4.2 Geometric Discounting
+To guarantee mathematical convergence and capture realistic temporal preferences, MDPs incorporate geometric discounting using the discount factor $\gamma \in [0, 1)$.
+
+The discounted cumulative utility of trajectory $h$ is defined as:
+$$U_h(s_0, s_1, s_2, \dots) = \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) = R(s_0) + \gamma R(s_1) + \gamma^2 R(s_2) + \dots$$
+
+Using the standard multi-line alignment environment:
+$$
+\begin{alignat*}{4}
+&& U_h(s_0, s_1, s_2, \dots) &= R(s_0) + \gamma R(s_1) + \gamma^2 R(s_2) + \dots && \\
+&& &= R(s_0) + \gamma \left( R(s_1) + \gamma R(s_2) + \dots \right) && \text{Factor out } \gamma \\
+&& &= R(s_0) + \gamma U_h(s_1, s_2, \dots) && \text{Recursive decomposition} \\
+\end{alignat*}
+$$
+
+### 2.4.3 Mathematical Properties of the Discount Factor $\gamma$
+
+#### 2.4.3.1 Bounded Utility Guarantee
+Suppose the environmental reward is strictly bounded by a maximum magnitude $R_{\max}$:
+$$|R(s)| \le R_{\max}, \quad \forall s \in S$$
+The maximum possible cumulative utility of any infinite trajectory is bounded by the sum of an infinite geometric series:
+$$
+\begin{alignat*}{4}
+&& |U_h| &= \left| \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \right| && \\
+&& &\le \sum\limits_{t=0}^{\infty} \gamma^t |R(s_t)| && \text{Triangle inequality} \\
+&& &\le R_{\max} \sum\limits_{t=0}^{\infty} \gamma^t && \text{Bound each term by } R_{\max} \\
+&& &= \dfrac{R_{\max}}{1 - \gamma} && \text{Sum of infinite geometric series for } \gamma \in [0, 1) \\
+\end{alignat*}
+$$
+Because $\gamma < 1$, the denominator $1 - \gamma > 0$, guaranteeing that cumulative utilities remain finite and well-defined over infinite horizons.
+
+#### 2.4.3.2 Temporal Preference Dynamics
+The magnitude of $\gamma$ dictates how the agent weighs immediate feedback against delayed rewards:
+* **Myopic / Short-Sighted ($\gamma \to 0$)**:
+  * Future rewards are aggressively attenuated ($\gamma^t \approx 0$ for $t \ge 1$).
+  * The agent prioritizes immediate rewards $R(s_0)$ and ignores long-term terminal outcomes.
+* **Far-Sighted ($\gamma \to 1$)**:
+  * Future rewards are weighted almost equally to immediate rewards.
+  * The agent exhibits patience, willing to endure sustained living penalties if it leads to a higher terminal reward in the distant future.
+
+### 2.4.4 State Utility as Expected Cumulative Discounted Reward
+Because environmental transitions are stochastic, an agent starting in state $s$ does not generate a single deterministic trajectory $h$, but rather a probability distribution over trajectories.
+
+The **Utility of a State** $U(s)$ under policy $\pi$ is formally defined as the expected sum of discounted rewards:
+$$U^{\pi}(s) = \mathbb{E}\left[ \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \;\middle|\; s_0 = s, \pi \right]$$
+
+This formulation establishes that the utility of a state encompasses both:
+1. The **immediate living reward** $R(s)$.
+2. The **long-term discounted expected reward** accumulated across all subsequent successor states when adhering to policy $\pi$.
+
+In the canonical grid world with $\gamma = 0.9$ and $R(s) = -0.04$, an agent situated at start state $(1, 1)$ possesses an optimal utility of approximately $0.705$. Evaluating candidate moves to successor states (such as $(1, 2)$ with utility $\approx 0.762$ versus $(2, 1)$ with utility $\approx 0.655$) enables the agent to select the action that maximizes expected utility, establishing the foundation for the **Bellman Equations** explored in Section 3.
