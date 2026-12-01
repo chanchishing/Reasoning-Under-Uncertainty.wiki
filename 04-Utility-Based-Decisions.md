@@ -356,9 +356,11 @@ When all infinite paths yield $\pm \infty$, the agent cannot mathematically dist
 To guarantee mathematical convergence and capture realistic temporal preferences, MDPs incorporate geometric discounting using the discount factor $\gamma \in [0, 1)$.
 
 The discounted cumulative utility of trajectory $h$ is defined as:
+
 $$U_h(s_0, s_1, s_2, \dots) = \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) = R(s_0) + \gamma R(s_1) + \gamma^2 R(s_2) + \dots$$
 
 Using the standard multi-line alignment environment:
+
 $$
 \begin{alignat*}{4}
 && U_h(s_0, s_1, s_2, \dots) &= R(s_0) + \gamma R(s_1) + \gamma^2 R(s_2) + \dots && \\
@@ -371,8 +373,11 @@ $$
 
 #### 2.4.3.1 Bounded Utility Guarantee
 Suppose the environmental reward is strictly bounded by a maximum magnitude $R_{\max}$:
+
 $$|R(s)| \le R_{\max}, \quad \forall s \in S$$
+
 The maximum possible cumulative utility of any infinite trajectory is bounded by the sum of an infinite geometric series:
+
 $$
 \begin{alignat*}{4}
 && |U_h| &= \left| \sum\limits_{t=0}^{\infty} \gamma^t R(s_t) \right| && \\
@@ -381,6 +386,7 @@ $$
 && &= \dfrac{R_{\max}}{1 - \gamma} && \text{Sum of infinite geometric series for } \gamma \in [0, 1) \\
 \end{alignat*}
 $$
+
 Because $\gamma < 1$, the denominator $1 - \gamma > 0$, guaranteeing that cumulative utilities remain finite and well-defined over infinite horizons.
 
 #### 2.4.3.2 Temporal Preference Dynamics
