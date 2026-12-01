@@ -263,7 +263,9 @@ $$\pi(s) = a \in A$$
 A policy is evaluated by the expected cumulative utility it yields when executed by an agent. Different policies produce different expected returns.
 
 The **Optimal Policy**, denoted $\pi^*$, is the policy that achieves the maximum expected utility across all states:
-$$\pi^* = \arg\max\limits_{\pi} U^{\pi}(s), \quad \forall s \in S$$
+
+$$\pi^* = \underset{\pi}{\text{argmax}} \\; U^{\pi}(s), \quad \forall s \in S$$
+
 For a given state $s$, $\pi^*(s)$ prescribes the specific action that maximizes long-term expected returns, accounting for both immediate living rewards and downstream probabilistic outcomes.
 
 ## 2.3 Environmental Constraints Shaping Agent Behavior
