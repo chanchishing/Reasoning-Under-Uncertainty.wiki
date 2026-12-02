@@ -568,7 +568,7 @@ $$
 \end{alignat*}
 $$
 
-While this manual trace illustrates the Bellman update for the single target cell $(3, 3)$, a complete iteration of the Value Iteration algorithm computes this update across all available non-terminal states $\forall s \in S \setminus \\{(4, 3), (4, 2)\\}$. During this initial sweep ($k = 1$), state $(3, 3)$ receives an updated utility estimate of $U_1(3, 3) = 0.68$, while distant states remain at $-0.04$. The algorithm repeatedly sweeps through every non-terminal state in subsequent iterations ($k = 2, 3, \dots$), allowing utility values to propagate outward through neighboring cells until the global utility vector $\overrightarrow{U}$ converges within the error threshold ($\delta \le \theta$). Upon reaching full equilibrium, the optimal utility $U^*(3, 3)$ [see `Section 3.3.1`] converges to approximately $0.918$.
+While this manual trace illustrates the Bellman update for the single target cell $(3, 3)$, a complete iteration of the Value Iteration algorithm computes this update across all available non-terminal states $\forall s \in S \setminus \\{(4, 3), (4, 2)\\}$. During this initial sweep ($k = 1$), state $(3, 3)$ receives an updated utility estimate of $U_1(3, 3) = 0.68$, while distant states remain at $-0.04$. The algorithm repeatedly sweeps through every non-terminal state in subsequent iterations ($k = 2, 3, \dots$), allowing utility values to propagate outward through neighboring cells until the global utility vector $\overrightarrow{U}$ converges within the error threshold ($\delta \le \theta$) [see `Section 3.3.1`]. Upon reaching full equilibrium, the optimal utility $U^*(3, 3)$ converges to approximately $0.918$.
 
 ## 3.3 The Value Iteration Algorithm
 
