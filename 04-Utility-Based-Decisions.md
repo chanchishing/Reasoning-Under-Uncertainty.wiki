@@ -448,7 +448,7 @@ However, the Bellman system is **fundamentally non-linear** due to the presence 
 
 ## 3.2 Step-by-Step Numerical Walkthrough on the Grid World
 
-To understand how the Bellman equation operates computationally, the lecture walks through the numerical evaluation of a specific non-terminal cell on the canonical grid world.
+To understand how the Bellman equation operates computationally, we walk through the numerical evaluation of a specific non-terminal cell on the canonical grid world.
 
 ### 3.2.1 Environment Setup and Parameters
 The canonical grid world uses the following parameters:
@@ -463,9 +463,24 @@ The canonical grid world uses the following parameters:
 
 * **Transition Probabilities**:
   * Intended movement: $P = 0.80$.
-  * Orthogonal divergence to the left: $P = 0.10$.
-  * Orthogonal divergence to the right: $P = 0.10$.
-  * Wall/Obstacle collisions bounce back to the originating cell.
+  * Veers to the left ($90^\circ$ relative to heading): $P = 0.10$.
+  * Veers to the right ($90^\circ$ relative to heading): $P = 0.10$.
+  * Boundary collisions: If an intended step or slip collides with an outer perimeter wall or the obstacle at $(2, 2)$, the agent bounces back and remains in its originating cell.
+
+#### Heading and Veering Direction Mapping
+Veering is defined relative to the agent's intended movement direction (heading) from its current cell. The resulting compass movements on the grid are:
+* **Intended Movement: Up (North)**:
+  * Veering Left moves **West** (Left on grid map).
+  * Veering Right moves **East** (Right on grid map).
+* **Intended Movement: Down (South)**:
+  * Veering Left moves **East** (Right on grid map).
+  * Veering Right moves **West** (Left on grid map).
+* **Intended Movement: Left (West)**:
+  * Veering Left moves **South** (Down on grid map).
+  * Veering Right moves **North** (Up on grid map).
+* **Intended Movement: Right (East)**:
+  * Veering Left moves **North** (Up on grid map).
+  * Veering Right moves **South** (Down on grid map).
 
 The environment layout is represented below:
 
@@ -510,38 +525,40 @@ We examine state $s = (3, 3)$, which is situated directly to the left of the $+1
 The agent evaluates the expected future utility for each of the four possible actions $a \in \\{\text{Up}, \text{Left}, \text{Down}, \text{Right}\\}$:
 
 #### 1. Action $a = \text{Up}$
-* $80\%$ chance of moving Up: Hits the northern perimeter wall and bounces back into $(3, 3)$. Utility is $U_0(3, 3) = 0$.
-* $10\%$ chance of veering Left: Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
-* $10\%$ chance of veering Right: Reaches the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
+* $80\%$ chance of moving Up (North): Hits the northern perimeter wall and bounces back into $(3, 3)$. Utility is $U_0(3, 3) = 0$.
+* $10\%$ chance of veering Left (West): Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
+* $10\%$ chance of veering Right (East): Reaches the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
 
 $$\sum\limits_{s'} P(s' \mid (3, 3), \text{Up}) U_0(s') = (0.80 \cdot 0) + (0.10 \cdot 0) + (0.10 \cdot 1.0) = 0.10$$
 
 #### 2. Action $a = \text{Left}$
-* $80\%$ chance of moving Left: Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
-* $10\%$ chance of veering Left (Down relative to grid): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
-* $10\%$ chance of veering Right (Up relative to grid): Hits the wall and bounces back to $(3, 3)$. Utility is $U_0(3, 3) = 0$.
+* $80\%$ chance of moving Left (West): Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
+* $10\%$ chance of veering Left (South): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
+* $10\%$ chance of veering Right (North): Hits the northern wall and bounces back to $(3, 3)$. Utility is $U_0(3, 3) = 0$.
 
 $$\sum\limits_{s'} P(s' \mid (3, 3), \text{Left}) U_0(s') = (0.80 \cdot 0) + (0.10 \cdot 0) + (0.10 \cdot 0) = 0.00$$
 
 #### 3. Action $a = \text{Down}$
-* $80\%$ chance of moving Down: Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
-* $10\%$ chance of veering Left (Right relative to grid): Moves into penalty state $(4, 2)$ where $U(4, 2) = -1.0$.
-* $10\%$ chance of veering Right (Left relative to grid): Hits the obstacle at $(2, 2)$ and bounces back to $(3, 3)$ where $U_0(3, 3) = 0$.
+* $80\%$ chance of moving Down (South): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
+* $10\%$ chance of veering Left (East): Moves directly from $(3, 3)$ into the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
+* $10\%$ chance of veering Right (West): Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
 
-*(Note on Lecture Presentation)*: In the lecture video slide, the instructor walked through the down action with a simplified non-negative term yielding $0.10$. However, under the strict grid geometry where veering into $(4, 2)$ incurs the terminal penalty $-1.0$, the exact sum is $(0.80 \cdot 0) + (0.10 \cdot (-1.0)) + (0.10 \cdot 0) = -0.10$. In both cases, this action is strictly sub-optimal compared to moving Right.
+$$\sum\limits_{s'} P(s' \mid (3, 3), \text{Down}) U_0(s') = (0.80 \cdot 0) + (0.10 \cdot 1.0) + (0.10 \cdot 0) = 0.10$$
 
 #### 4. Action $a = \text{Right}$
-* $80\%$ chance of moving Right: Moves directly into the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
-* $10\%$ chance of veering Left (Up relative to grid): Hits the northern wall and bounces back to $(3, 3)$. Utility is $U_0(3, 3) = 0$.
-* $10\%$ chance of veering Right (Down relative to grid): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
+* $80\%$ chance of moving Right (East): Moves directly into the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
+* $10\%$ chance of veering Left (North): Hits the northern wall and bounces back to $(3, 3)$. Utility is $U_0(3, 3) = 0$.
+* $10\%$ chance of veering Right (South): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
 
 $$\sum\limits_{s'} P(s' \mid (3, 3), \text{Right}) U_0(s') = (0.80 \cdot 1.0) + (0.10 \cdot 0) + (0.10 \cdot 0) = 0.80$$
 
 ### 3.2.3 Maximization and Updated State Utility
 The agent determines the maximum expected future utility across all candidate actions:
-$$\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid (3, 3), a) U_0(s') = \max(0.10, 0.00, -0.10, 0.80) = 0.80$$
+
+$$\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid (3, 3), a) U_0(s') = \max(0.10, 0.00, 0.10, 0.80) = 0.80$$
 
 Applying the complete Bellman update:
+
 $$
 \begin{alignat*}{4}
 && U_1(3, 3) &= R(3, 3) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid (3, 3), a) U_0(s') && \\
@@ -551,7 +568,7 @@ $$
 \end{alignat*}
 $$
 
-After the first iteration, state $(3, 3)$ has an updated utility estimate of $0.68$. As iterations continue, this positive utility propagates to neighboring cells. Upon full convergence, the equilibrium utility of $(3, 3)$ reaches approximately $0.918$.
+While this manual trace illustrates the Bellman update for the single target cell $(3, 3)$, a complete iteration of the Value Iteration algorithm computes this update across all available non-terminal states $\forall s \in S \setminus \\{(4, 3), (4, 2)\\}$. During this initial sweep ($k = 1$), state $(3, 3)$ receives an updated utility estimate of $U_1(3, 3) = 0.68$, while distant states remain at $-0.04$. The algorithm repeatedly sweeps through every non-terminal state in subsequent iterations ($k = 2, 3, \dots$), allowing utility values to propagate outward through neighboring cells until the global utility vector $\overrightarrow{U}$ converges within the error threshold ($\delta \le \theta$). Upon reaching full equilibrium, the optimal utility $U^*(3, 3)$ [see `Section 3.3.1`] converges to approximately $0.918$.
 
 ## 3.3 The Value Iteration Algorithm
 
