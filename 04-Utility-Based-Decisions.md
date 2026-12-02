@@ -410,3 +410,302 @@ This formulation establishes that the utility of a state encompasses both:
 2. The **long-term discounted expected reward** accumulated across all subsequent successor states when adhering to policy $\pi$.
 
 In the canonical grid world with $\gamma = 0.9$ and $R(s) = -0.04$, an agent situated at start state $(1, 1)$ possesses an optimal utility of approximately $0.705$. Evaluating candidate moves to successor states (such as $(1, 2)$ with utility $\approx 0.762$ versus $(2, 1)$ with utility $\approx 0.655$) enables the agent to select the action that maximizes expected utility, establishing the foundation for the **Bellman Equations** explored in Section 3.
+
+# 3. Value Iteration and the Bellman Equation
+
+## 3.1 The Bellman Equation for Optimal Utilities
+
+In an MDP with an infinite horizon and stationary dynamics, the utility of a state $s$ under an optimal policy—denoted as $U(s)$ or $U^*(s)$—is defined as the expected sum of discounted rewards obtained when starting in state $s$ and acting optimally thereafter. 
+
+### 3.1.1 Recursive Decomposition
+The foundational breakthrough formulated by Richard Bellman (1957) is the **Principle of Optimality**: an optimal policy has the property that whatever the initial state and initial decision are, the remaining decisions must constitute an optimal policy with regard to the state resulting from the first decision.
+
+Mathematically, this translates into a recursive decomposition that breaks the infinite-horizon sum into two distinct components:
+1. The **immediate reward** received for occupying the current state: $R(s)$.
+2. The **discounted expected utility** of subsequent states, assuming the agent selects the optimal action: $\gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$.
+
+The **Bellman Equation** for optimal utilities is defined as:
+$$U(s) = R(s) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
+
+### 3.1.2 Non-Linearity and the System of Equations
+For an environment with $|S| = n$ distinct states, there is exactly one Bellman equation per state, forming a coupled system of $n$ equations with $n$ unknown utility values:
+
+$$\begin{cases}
+U(s_1) = R(s_1) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s_1, a) U(s') \\
+U(s_2) = R(s_2) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s_2, a) U(s') \\
+\quad \vdots \\
+U(s_n) = R(s_n) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s_n, a) U(s')
+\end{cases}$$
+
+#### Why Standard Linear Algebra Solvers Cannot Solve the System Directly
+In classical linear systems of the form $\overrightarrow{A}\overrightarrow{x} = \overrightarrow{b}$, solutions can be directly obtained using Gaussian elimination or matrix inversion $\overrightarrow{x} = \overrightarrow{A}^{-1}\overrightarrow{b}$ in $O(n^3)$ time.
+
+However, the Bellman system is **fundamentally non-linear** due to the presence of the $\max\limits_{a \in A}$ operator:
+* The $\max$ operator acts as a non-linear conditional switch: which action achieves the maximum depends directly on the unknown utility values $U(s')$.
+* Because the system cannot be factored into a linear matrix equation, we cannot solve it in a single closed-form matrix operation.
+* Instead, we must use an iterative relaxation technique: **Value Iteration**.
+
+## 3.2 Step-by-Step Numerical Walkthrough on the Grid World
+
+To understand how the Bellman equation operates computationally, the lecture walks through the numerical evaluation of a specific non-terminal cell on the canonical grid world.
+
+### 3.2.1 Environment Setup and Parameters
+The canonical grid world uses the following parameters:
+* **Living Reward**: $R(s) = -0.04$ for all non-terminal states.
+* **Discount Factor**: $\gamma = 0.9$.
+* **Terminal States**:
+  * Positive Goal at coordinate $(4, 3)$ with fixed terminal reward $+1.0$.
+  * Negative Penalty at coordinate $(4, 2)$ with fixed terminal reward $-1.0$.
+* **Initial Utilities**: All state utilities are initialized to zero:
+  $$U_0(s) = 0, \quad \forall s \in S \setminus \{(4, 3), (4, 2)\}$$
+* **Transition Probabilities**:
+  * Intended movement: $P = 0.80$.
+  * Orthogonal divergence to the left: $P = 0.10$.
+  * Orthogonal divergence to the right: $P = 0.10$.
+  * Wall/Obstacle collisions bounce back to the originating cell.
+
+The environment layout is represented below:
+
+<table>
+  <thead>
+    <tr>
+      <th align="center"><i>y</i> \ <i>x</i></th>
+      <th align="center">1</th>
+      <th align="center">2</th>
+      <th align="center">3</th>
+      <th align="center">4</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th align="center">3</th>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+      <td align="center"><b>(3, 3)</b><br><i>Target Cell</i></td>
+      <td align="center"><b>+1.0</b><br><i>(Goal)</i></td>
+    </tr>
+    <tr>
+      <th align="center">2</th>
+      <td align="center">&nbsp;</td>
+      <td align="center"><b>[ Obstacle ]</b></td>
+      <td align="center">&nbsp;</td>
+      <td align="center"><b>-1.0</b><br><i>(Penalty)</i></td>
+    </tr>
+    <tr>
+      <th align="center">1</th>
+      <td align="center"><b>Start</b><br>(1, 1)</td>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+      <td align="center">&nbsp;</td>
+    </tr>
+  </tbody>
+</table>
+
+### 3.2.2 Bellman Evaluation for Target Cell $(3, 3)$
+We examine state $s = (3, 3)$, which is situated directly to the left of the $+1.0$ goal state. At iteration $k = 0$, all non-terminal cell utilities are $0$, while terminal states have their fixed payoffs.
+
+The agent evaluates the expected future utility for each of the four possible actions $a \in \{\text{Up}, \text{Left}, \text{Down}, \text{Right}\}$:
+
+#### 1. Action $a = \text{Up}$
+* $80\%$ chance of moving Up: Hits the northern perimeter wall and bounces back into $(3, 3)$. Utility is $U_0(3, 3) = 0$.
+* $10\%$ chance of veering Left: Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
+* $10\%$ chance of veering Right: Reaches the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
+
+$$\sum\limits_{s'} P(s' \mid (3, 3), \text{Up}) U_0(s') = (0.80 \cdot 0) + (0.10 \cdot 0) + (0.10 \cdot 1.0) = 0.10$$
+
+#### 2. Action $a = \text{Left}$
+* $80\%$ chance of moving Left: Moves into $(2, 3)$. Utility is $U_0(2, 3) = 0$.
+* $10\%$ chance of veering Left (Down relative to grid): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
+* $10\%$ chance of veering Right (Up relative to grid): Hits the wall and bounces back to $(3, 3)$. Utility is $U_0(3, 3) = 0$.
+
+$$\sum\limits_{s'} P(s' \mid (3, 3), \text{Left}) U_0(s') = (0.80 \cdot 0) + (0.10 \cdot 0) + (0.10 \cdot 0) = 0.00$$
+
+#### 3. Action $a = \text{Down}$
+* $80\%$ chance of moving Down: Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
+* $10\%$ chance of veering Left (Right relative to grid): Moves into penalty state $(4, 2)$ where $U(4, 2) = -1.0$.
+* $10\%$ chance of veering Right (Left relative to grid): Hits the obstacle at $(2, 2)$ and bounces back to $(3, 3)$ where $U_0(3, 3) = 0$.
+
+*(Note on Lecture Presentation)*: In the lecture video slide, the instructor walked through the down action with a simplified non-negative term yielding $0.10$. However, under the strict grid geometry where veering into $(4, 2)$ incurs the terminal penalty $-1.0$, the exact sum is $(0.80 \cdot 0) + (0.10 \cdot (-1.0)) + (0.10 \cdot 0) = -0.10$. In both cases, this action is strictly sub-optimal compared to moving Right.
+
+#### 4. Action $a = \text{Right}$
+* $80\%$ chance of moving Right: Moves directly into the goal state $(4, 3)$. Utility is $U(4, 3) = +1.0$.
+* $10\%$ chance of veering Left (Up relative to grid): Hits the northern wall and bounces back to $(3, 3)$. Utility is $U_0(3, 3) = 0$.
+* $10\%$ chance of veering Right (Down relative to grid): Moves into $(3, 2)$. Utility is $U_0(3, 2) = 0$.
+
+$$\sum\limits_{s'} P(s' \mid (3, 3), \text{Right}) U_0(s') = (0.80 \cdot 1.0) + (0.10 \cdot 0) + (0.10 \cdot 0) = 0.80$$
+
+### 3.2.3 Maximization and Updated State Utility
+The agent determines the maximum expected future utility across all candidate actions:
+$$\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid (3, 3), a) U_0(s') = \max(0.10, 0.00, -0.10, 0.80) = 0.80$$
+
+Applying the complete Bellman update:
+$$
+\begin{alignat*}{4}
+&& U_1(3, 3) &= R(3, 3) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid (3, 3), a) U_0(s') && \\
+&& &= -0.04 + 0.90 \cdot 0.80 && \text{Substitute } R(3,3) = -0.04, \gamma = 0.90, \max = 0.80 \\
+&& &= -0.04 + 0.72 && \text{Perform multiplication} \\
+&& &= 0.68 && \text{Calculated first-iteration utility} \\
+\end{alignat*}
+$$
+
+After the first iteration, state $(3, 3)$ has an updated utility estimate of $0.68$. As iterations continue, this positive utility propagates to neighboring cells. Upon full convergence, the equilibrium utility of $(3, 3)$ reaches approximately $0.918$.
+
+## 3.3 The Value Iteration Algorithm
+
+Value Iteration operationalizes the Bellman update into an iterative dynamic programming algorithm that computes the optimal utility values across all states.
+
+### 3.3.1 Algorithmic Structure and Pseudocode
+The algorithm maintains two utility vectors:
+* $\overrightarrow{U}$: Stores the utilities from the previous iteration.
+* $\overrightarrow{U}'$: Stores the newly computed utilities for the current iteration.
+* $\delta$: Tracks the maximum absolute change in utility across all states during the current sweep.
+* $\theta$: A predetermined error tolerance threshold that serves as the stopping condition.
+
+```mermaid
+graph TD
+    Start([Initialize utility vectors to 0, specify error threshold theta]) --> LoopStart[Start Iteration Sweep]
+    LoopStart --> CopyVec["Copy U_prime to U, reset delta to 0"]
+    CopyVec --> ForEachState[For each state s in S]
+    ForEachState --> BellmanUpdate["Compute U_prime(s) via Bellman Equation"]
+    BellmanUpdate --> TrackDelta["delta = max(delta, abs(U_prime(s) - U(s)))"]
+    TrackDelta --> CheckAllStates{All states updated?}
+    CheckAllStates -- No --> ForEachState
+    CheckAllStates -- Yes --> CheckConvergence{delta &le; theta ?}
+    CheckConvergence -- No --> LoopStart
+    CheckConvergence -- Yes --> Terminate([Return converged utility vector U])
+```
+
+#### Algorithmic Specification
+
+```python
+def value_iteration(mdp, theta):
+    # mdp: (states S, actions A, transition P, reward R, discount gamma)
+    # theta: maximum allowable error threshold
+    
+    # Initialize utility vectors to zero
+    U = {s: 0.0 for s in mdp.S}
+    U_prime = {s: 0.0 for s in mdp.S}
+    
+    while True:
+        U = U_prime.copy()
+        delta = 0.0
+        
+        for s in mdp.S:
+            if s in mdp.terminals:
+                U_prime[s] = mdp.R(s)
+                continue
+                
+            # Compute expected utility for each candidate action
+            action_values = []
+            for a in mdp.A:
+                expected_utility = sum(
+                    mdp.P(s_next, s, a) * U[s_next] 
+                    for s_next in mdp.S
+                )
+                action_values.append(expected_utility)
+                
+            # Bellman update
+            U_prime[s] = mdp.R(s) + mdp.gamma * max(action_values)
+            
+            # Track maximum change across all states
+            delta = max(delta, abs(U_prime[s] - U[s]))
+            
+        # Termination check
+        if delta <= theta:
+            return U_prime
+```
+
+### 3.3.2 Utility Propagation Dynamics
+The progression of Value Iteration exhibits distinct behavioral phases:
+1. **Initial Step Costs**: In early sweeps, non-terminal cells far from the goal accumulate negative living rewards (e.g., $-0.04$), causing their initial utilities to dip below zero.
+2. **Terminal Propagation Wavefront**: As iterations proceed, the large positive payoff from the goal $(+1.0)$ propagates outward to adjacent states like $(3, 3)$, then $(2, 3)$ and $(3, 2)$, expanding through the state space like a wavefront.
+3. **Equilibrium**: Eventually, the balance between incoming discounted future payoffs and cumulative step costs stabilizes, satisfying $U(s) \approx R(s) + \gamma \max\limits_{a} \sum\limits_{s'} P(s' \mid s, a) U(s')$.
+
+### 3.3.3 Policy Loss and Utility Error Bounds
+While Value Iteration outputs utility values, the ultimate objective is to extract the optimal decision policy:
+$$\pi(s) = \arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
+
+The algorithm does not need to compute utilities to infinite precision. What matters is **policy stability**: the utility estimates only need to be accurate enough to preserve the relative ranking between actions.
+
+#### Stopping Criteria and Bound Guarantees
+If the algorithm terminates when the maximum utility change across all states satisfies:
+$$\delta \le \theta = \epsilon \dfrac{1 - \gamma}{\gamma}$$
+then the computed utility vector $\overrightarrow{U}$ is guaranteed to be within $\epsilon$ of the true optimal utility vector $\overrightarrow{U}^*$ under the infinity norm:
+$$\|\overrightarrow{U} - \overrightarrow{U}^*\|_\infty \le \epsilon$$
+
+Furthermore, the **Policy Loss**—defined as the maximum utility penalty incurred by executing the greedy policy $\pi$ derived from $\overrightarrow{U}$ instead of the true optimal policy $\pi^*$—is strictly bounded:
+$$\|U^\pi - U^*\|_\infty \le \dfrac{2 \epsilon \gamma}{1 - \gamma}$$
+
+## 3.4 Deep Dive: Mathematical Foundations of Value Iteration
+
+Why does Value Iteration always converge? Why is it impossible for the utility updates to oscillate, cycle indefinitely, or blow up to infinity? 
+
+The mathematical proof relies on the **Banach Fixed-Point Theorem** and the concept of **Contraction Mappings**.
+
+### 3.4.1 The Bellman Backup Operator
+Let $\text{Real Numbers}^{|S|}$ denote the vector space of all possible utility functions mapping states to real numbers. A utility assignment across all states is represented as a column vector:
+$$\overrightarrow{U} = \begin{bmatrix} U(s_1) \\ U(s_2) \\ \vdots \\ U(s_n) \end{bmatrix} \in \text{Real Numbers}^{|S|}$$
+
+We define the **Bellman Backup Operator** $B$ as a mathematical transformation that maps a utility vector to a new utility vector:
+$$B: \text{Real Numbers}^{|S|} \to \text{Real Numbers}^{|S|}$$
+where the $s$-th component of the transformed vector is defined by the right-hand side of the Bellman equation:
+$$(B\overrightarrow{U})(s) = R(s) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
+
+In this notation, the Bellman equation can be written compactly as a vector fixed-point equation:
+$$\overrightarrow{U} = B\overrightarrow{U}$$
+An optimal utility vector $\overrightarrow{U}^*$ is a **fixed point** of the operator $B$.
+
+### 3.4.2 The Infinity Norm Metric
+To measure the distance between two arbitrary utility vectors $\overrightarrow{U}$ and $\overrightarrow{V}$, we use the **infinity norm** (also known as the maximum norm or Chebyshev distance):
+$$\|\overrightarrow{U} - \overrightarrow{V}\|_\infty = \max\limits_{s \in S} |U(s) - V(s)|$$
+
+The infinity norm measures the **worst-case discrepancy** between two utility estimates across any state in the entire environment.
+
+### 3.4.3 The Contraction Mapping Property
+A mathematical operator $T$ is called a **$\gamma$-contraction** on a metric space if there exists a constant $\gamma \in [0, 1)$ such that for any two vectors $\overrightarrow{U}$ and $\overrightarrow{V}$:
+$$\|T\overrightarrow{U} - T\overrightarrow{V}\|_\infty \le \gamma \|\overrightarrow{U} - \overrightarrow{V}\|_\infty$$
+
+#### Mathematical Proof that $B$ is a $\gamma$-Contraction
+Let $\overrightarrow{U}$ and $\overrightarrow{V}$ be any two arbitrary utility vectors. We evaluate the discrepancy at an arbitrary state $s$:
+
+$$
+\begin{alignat*}{4}
+&& |(B\overrightarrow{U})(s) - (B\overrightarrow{V})(s)| &= \left| \left( R(s) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s') \right) - \left( R(s) + \gamma \max\limits_{a' \in A} \sum\limits_{s'} P(s' \mid s, a') V(s') \right) \right| && \\
+&& &= \gamma \left| \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s') - \max\limits_{a' \in A} \sum\limits_{s'} P(s' \mid s, a') V(s') \right| && \text{Immediate rewards } R(s) \text{ cancel out} \\
+\end{alignat*}
+$$
+
+Now apply the general algebraic inequality for maximum operators:
+$$|\max\limits_x f(x) - \max\limits_x g(x)| \le \max\limits_x |f(x) - g(x)|$$
+
+Continuing the derivation:
+$$
+\begin{alignat*}{4}
+&& |(B\overrightarrow{U})(s) - (B\overrightarrow{V})(s)| &\le \gamma \max\limits_{a \in A} \left| \sum\limits_{s'} P(s' \mid s, a) U(s') - \sum\limits_{s'} P(s' \mid s, a) V(s') \right| && \text{Property of } \max \text{ operators} \\
+&& &= \gamma \max\limits_{a \in A} \left| \sum\limits_{s'} P(s' \mid s, a) (U(s') - V(s')) \right| && \text{Factor common probabilities} \\
+&& &\le \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) |U(s') - V(s')| && \text{Triangle inequality} \\
+&& &\le \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) \|\overrightarrow{U} - \overrightarrow{V}\|_\infty && \text{Upper-bound each error term by } \max \text{ norm} \\
+&& &= \gamma \|\overrightarrow{U} - \overrightarrow{V}\|_\infty \left( \sum\limits_{s'} P(s' \mid s, a) \right) && \text{Factor out constant norm} \\
+&& &= \gamma \|\overrightarrow{U} - \overrightarrow{V}\|_\infty && \text{Since transition probabilities sum to 1} \\
+\end{alignat*}
+$$
+
+Since this inequality holds for every individual state $s \in S$, it holds for the maximum across all states:
+$$\|B\overrightarrow{U} - B\overrightarrow{V}\|_\infty \le \gamma \|\overrightarrow{U} - \overrightarrow{V}\|_\infty$$
+
+This proves that the Bellman operator $B$ is a **strict $\gamma$-contraction**.
+
+### 3.4.4 Convergence via the Banach Fixed-Point Theorem
+The **Banach Fixed-Point Theorem** states that in any complete metric space (such as $\text{Real Numbers}^{|S|}$ equipped with the infinity norm), any contraction mapping $B$ with contraction factor $\gamma < 1$:
+1. Has **exactly one unique fixed point** $\overrightarrow{U}^*$ satisfying:
+   $$B\overrightarrow{U}^* = \overrightarrow{U}^*$$
+2. Starting from **any arbitrary initial vector** $\overrightarrow{U}_0$, the sequence of iterates $\overrightarrow{U}_{k+1} = B\overrightarrow{U}_k$ converges to that unique fixed point:
+   $$\lim\limits_{k \to \infty} \overrightarrow{U}_k = \overrightarrow{U}^*$$
+3. The convergence is **geometric (exponential)** with rate $\gamma$:
+   $$\|\overrightarrow{U}_k - \overrightarrow{U}^*\|_\infty \le \gamma^k \|\overrightarrow{U}_0 - \overrightarrow{U}^*\|_\infty$$
+
+#### Intuition for Computer Scientists
+Think of the utility space as a high-dimensional vector space. Every time the algorithm performs a full sweep of Bellman updates:
+* The operator acts like an elastic compressor.
+* It shrinks the worst-case error between the current vector and the true solution by at least a factor of $\gamma = 0.90$.
+* After $k$ iterations, the residual error shrinks by at least $0.90^k$. Because $\lim\limits_{k \to \infty} 0.90^k = 0$, convergence to the unique optimal equilibrium is mathematically inevitable.
