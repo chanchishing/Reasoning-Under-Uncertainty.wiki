@@ -124,7 +124,7 @@ The environment consists of a discrete 2D grid of size 3-rows and 4-columns:
 
 #### 1.3.2 Stochastic Transition Dynamics
 The agent can attempt four discrete actions:
-$$A = \{\text{Up}, \text{Down}, \text{Left}, \text{Right}\}$$
+$$A = \\{\text{Up}, \text{Down}, \text{Left}, \text{Right}\\}$$
 
 The transition model is stochastic rather than deterministic. When the agent attempts an action:
 * **Intended Direction**: The agent successfully moves in the commanded direction with probability $0.80$ ($80\\%$).
@@ -458,7 +458,9 @@ The canonical grid world uses the following parameters:
   * Positive Goal at coordinate $(4, 3)$ with fixed terminal reward $+1.0$.
   * Negative Penalty at coordinate $(4, 2)$ with fixed terminal reward $-1.0$.
 * **Initial Utilities**: All state utilities are initialized to zero:
-  $$U_0(s) = 0, \quad \forall s \in S \setminus \{(4, 3), (4, 2)\}$$
+
+  $$U_0(s) = 0, \quad \forall s \in S \setminus \\{(4, 3), (4, 2)\\}$$
+
 * **Transition Probabilities**:
   * Intended movement: $P = 0.80$.
   * Orthogonal divergence to the left: $P = 0.10$.
@@ -505,7 +507,7 @@ The environment layout is represented below:
 ### 3.2.2 Bellman Evaluation for Target Cell $(3, 3)$
 We examine state $s = (3, 3)$, which is situated directly to the left of the $+1.0$ goal state. At iteration $k = 0$, all non-terminal cell utilities are $0$, while terminal states have their fixed payoffs.
 
-The agent evaluates the expected future utility for each of the four possible actions $a \in \{\text{Up}, \text{Left}, \text{Down}, \text{Right}\}$:
+The agent evaluates the expected future utility for each of the four possible actions $a \in \\{\text{Up}, \text{Left}, \text{Down}, \text{Right}\\}$:
 
 #### 1. Action $a = \text{Up}$
 * $80\%$ chance of moving Up: Hits the northern perimeter wall and bounces back into $(3, 3)$. Utility is $U_0(3, 3) = 0$.
