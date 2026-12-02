@@ -700,7 +700,7 @@ The algorithm executes a cyclical feedback loop:
 
 1. **Initialization**: Select an arbitrary initial policy $\pi_0$ (e.g., choose a random valid action for every state).
 2. **Policy Evaluation**: Calculate the exact utilities $\overrightarrow{U}_i = \overrightarrow{U}^{\pi_i}$ that would result if the agent permanently executed the fixed policy $\pi_i$.
-3. **Policy Improvement**: Using the newly computed utilities $\overrightarrow{U}_i$, perform a 1-step lookahead at every state to determine whether selecting an alternative action yields a higher expected utility. Construct an improved policy $\pi_{i+1}$.
+3. **Policy Improvement**: Using the newly computed utilities $\overrightarrow{U}_i$, perform a 1-step lookahead at every state to determine whether selecting an alternative action yields a higher expected utility. Construct an improved policy $\pi\_{i+1}$.
 4. **Termination Check**: If $\pi_{i+1} = \pi_i$ for all states, the policy has stabilized at the global optimum $\pi^*$. The algorithm terminates. Otherwise, set $i \leftarrow i + 1$ and return to Phase 1.
 
 ### 4.2.2 Algorithmic Flowchart
@@ -760,7 +760,7 @@ $$
 $$
 
 #### Linear Algebra Properties and Complexity
-1. **Invertibility Guarantee**: Because $\mathbf{P}_{\pi_i}$ is a row-stochastic matrix (all row sums equal $1$, so its spectral radius $\rho(\mathbf{P}_{\pi_i}) \le 1$) and the discount factor satisfies $0 \le \gamma < 1$, the matrix $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i})$ is strictly diagonally dominant and guaranteed to be non-singular and invertible.
+1. **Invertibility Guarantee**: Because $\mathbf{P}\_{\pi_i}$ is a row-stochastic matrix (all row sums equal $1$, so its spectral radius $\rho(\mathbf{P}\_{\pi_i}) \le 1$) and the discount factor satisfies $0 \le \gamma < 1$, the matrix $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i})$ is strictly diagonally dominant and guaranteed to be non-singular and invertible.
 2. **Computational Cost**: Solving an $n \times n$ linear system via exact Gaussian elimination or matrix inversion requires $O(n^3)$ floating-point operations. For moderate state spaces, this direct linear solve is very fast and yields exact utilities in a single step.
 
 ### 4.3.3 Numerical Example on the Grid World
@@ -791,6 +791,15 @@ $$
 && 0.91 \, U_i(1, 1) - 0.72 \, U_i(1, 2) - 0.09 \, U_i(2, 1) &= -0.04 && \text{Combine coefficients for } U_i(1, 1) \\
 \end{alignat*}
 $$
+
+$$
+\begin{alignat*}{4}
+&& U_i(1, 1) &= -0.04 + 0.72 \\, U_i(1, 2) + 0.09 \\, U_i(1, 1) + 0.09 \\, U_i(2, 1) && \text{Distribute } \gamma = 0.90 \\
+&& U_i(1, 1) - 0.09 \\, U_i(1, 1) - 0.72 \\, U_i(1, 2) - 0.09 \\, U_i(2, 1) &= -0.04 && \text{Move all utility variables to left side} \\
+&& 0.91 \\, U_i(1, 1) - 0.72 \\, U_i(1, 2) - 0.09 \\, U_i(2, 1) &= -0.04 && \text{Combine coefficients for } U_i(1, 1) \\
+\end{alignat*}
+$$
+
 
 This equation forms one individual row in the global linear system $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i}) \overrightarrow{U}_i = \overrightarrow{R}$. When combined across all non-terminal states, the resulting linear system is solved simultaneously to determine the exact utilities of all states under policy $\pi_i$.
 
