@@ -643,18 +643,23 @@ The progression of Value Iteration exhibits distinct behavioral phases:
 
 ### 3.3.3 Policy Loss and Utility Error Bounds
 While Value Iteration outputs utility values, the ultimate objective is to extract the optimal decision policy:
+
 $$\pi(s) = \arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
 
 The algorithm does not need to compute utilities to infinite precision. What matters is **policy stability**: the utility estimates only need to be accurate enough to preserve the relative ranking between actions.
 
 #### Stopping Criteria and Bound Guarantees
 If the algorithm terminates when the maximum utility change across all states satisfies:
+
 $$\delta \le \theta = \epsilon \dfrac{1 - \gamma}{\gamma}$$
-then the computed utility vector $\overrightarrow{U}$ is guaranteed to be within $\epsilon$ of the true optimal utility vector $\overrightarrow{U}^*$ under the infinity norm:
-$$\|\overrightarrow{U} - \overrightarrow{U}^*\|_\infty \le \epsilon$$
+
+then the computed utility vector $\overrightarrow{U}$ is guaranteed to be within $\epsilon$ of the true optimal utility vector $\overrightarrow{U}^*$ under the infinity norm(largest absolute value among all components):
+
+$$\lVert \overrightarrow{U} - \overrightarrow{U}^*\rVert_\infty \le \epsilon$$
 
 Furthermore, the **Policy Loss**—defined as the maximum utility penalty incurred by executing the greedy policy $\pi$ derived from $\overrightarrow{U}$ instead of the true optimal policy $\pi^*$—is strictly bounded:
-$$\|U^\pi - U^*\|_\infty \le \dfrac{2 \epsilon \gamma}{1 - \gamma}$$
+
+$$\lVert U^\pi - U^*\rVert_\infty \le \dfrac{2 \epsilon \gamma}{1 - \gamma}$$
 
 ## 3.4 Deep Dive: Mathematical Foundations of Value Iteration
 
