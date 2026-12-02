@@ -660,3 +660,242 @@ $$\lVert \overrightarrow{U} - \overrightarrow{U}^*\rVert_\infty \le \epsilon$$
 Furthermore, the **Policy Loss**—defined as the maximum utility penalty incurred by executing the greedy policy $\pi$ derived from $\overrightarrow{U}$ instead of the true optimal policy $\pi^*$—is strictly bounded:
 
 $$\lVert U^\pi - U^*\rVert_\infty \le \dfrac{2 \epsilon \gamma}{1 - \gamma}$$
+
+# 4. Policy Iteration
+
+In sequential decision-making under uncertainty, our primary goal is to find an optimal policy $\pi^\*$ that directs an agent's actions across all states. While Value Iteration approaches this objective indirectly by computing the precise numerical equilibrium utilities $\overrightarrow{U}^*$ of all states, **Policy Iteration** manipulates policies directly. By decoupling the search into alternating stages of evaluation and greedy improvement, Policy Iteration often converges to the optimal decision rule in significantly fewer iterations.
+
+## 4.1 Motivation: Value Space vs. Policy Space
+
+To understand why Policy Iteration is developed, we examine the computational inefficiencies inherent in Value Iteration and compare how the two algorithms navigate their respective solution spaces.
+
+### 4.1.1 The Computational Bottleneck of Value Iteration
+In Value Iteration, the algorithm updates real-valued state utilities $\overrightarrow{U}_k$ in a continuous value space $\mathbb{R}^{|S|}$. A fundamental practical observation in Markov Decision Processes is:
+
+$\pi(s) = \underset{a \in A}{\text{argmax}}\\; \sum\limits_{s'} P(s' \mid s, a) U_k(s')$
+
+* **Early Policy Convergence**: The policy $\pi(s) = \underset{a \in A}{\text{argmax}}\\; \sum\limits_{s'} P(s' \mid s, a) U_k(s')$ frequently stabilizes and becomes strictly optimal long before the numerical utilities $U_k(s)$ converge within the strict tolerance threshold $\theta = \epsilon \dfrac{1 - \gamma}{\gamma}$.
+* **Redundant Numerical Precision**: Value Iteration spends the vast majority of its computational cycles making minuscule fractional adjustments to utility values (e.g., from $0.9175$ to $0.9180$) to satisfy the contraction stopping condition $\delta \le \theta$. However, these subtle utility shifts do not change the ranking of actions; the best discrete action at each state remains unchanged.
+
+If our ultimate objective is the discrete policy $\pi^\*(s)$ rather than the exact floating-point utilities $U^\*(s)$, continuously updating utilities across dozens or hundreds of sweeps represents unnecessary computation.
+
+### 4.1.2 Contrasting Solution Paradigms
+The two algorithms operate over fundamentally different mathematical spaces:
+
+* **Value Iteration (Operating in Value Space $\mathbb{R}^{|S|}$)**:
+  * Iterates over a continuous, infinite space of utility vectors.
+  * Output: Converged optimal utility vector $\overrightarrow{U}^*$.
+  * Post-Processing: Requires an explicit, final policy extraction pass using $\text{argmax}$ across all actions to obtain the optimal policy $\pi^*$.
+* **Policy Iteration (Operating in Policy Space $A^{|S|}$)**:
+  * Iterates directly over the discrete, finite space of valid policies.
+  * Output: Directly returns the optimal policy vector $\overrightarrow{\pi}^*$ without post-processing.
+  * Core Premise: Instead of nudging utilities toward equilibrium one small Bellman step at a time, Policy Iteration completely evaluates a fixed policy, immediately updates all actions to their greedy choices, and repeats.
+
+## 4.2 The Alternating Policy Iteration Framework
+
+Policy Iteration solves the MDP by alternating between two complementary phases until the policy ceases to change.
+
+### 4.2.1 Conceptual Flow
+The algorithm executes a cyclical feedback loop:
+
+1. **Initialization**: Select an arbitrary initial policy $\pi_0$ (e.g., choose a random valid action for every state).
+2. **Policy Evaluation**: Calculate the exact utilities $\overrightarrow{U}_i = \overrightarrow{U}^{\pi_i}$ that would result if the agent permanently executed the fixed policy $\pi_i$.
+3. **Policy Improvement**: Using the newly computed utilities $\overrightarrow{U}_i$, perform a 1-step lookahead at every state to determine whether selecting an alternative action yields a higher expected utility. Construct an improved policy $\pi_{i+1}$.
+4. **Termination Check**: If $\pi_{i+1} = \pi_i$ for all states, the policy has stabilized at the global optimum $\pi^*$. The algorithm terminates. Otherwise, set $i \leftarrow i + 1$ and return to Phase 1.
+
+### 4.2.2 Algorithmic Flowchart
+
+```mermaid
+graph TD
+    Start([Initialize Policy &pi; arbitrarily]) --> Eval[Phase 1: Policy Evaluation<br>Compute exact utilities U for current &pi;]
+    Eval --> SetFlag["unchanged &larr; true"]
+    SetFlag --> LoopStates[For each state s in S]
+    LoopStates --> ArgMax["a* &larr; argmax &Sigma; P s'|s, a U s'"]
+    ArgMax --> CheckAction{"a* &ne; &pi;(s) ?"}
+    CheckAction -- Yes --> UpdatePolicy["&pi;(s) &larr; a*<br>unchanged &larr; false"]
+    CheckAction -- No --> CheckAllDone{All states evaluated?}
+    UpdatePolicy --> CheckAllDone
+    CheckAllDone -- No --> LoopStates
+    CheckAllDone -- Yes --> CheckStable{"unchanged == true ?"}
+    CheckStable -- No --> Eval
+    CheckStable -- Yes --> Terminate([Return Optimal Policy &pi;*])
+```
+
+## 4.3 Phase 1: Policy Evaluation
+
+The purpose of Policy Evaluation is to compute the exact utility $U_i(s)$ for every state $s \in S$ under the assumption that the agent follows policy $\pi_i$ indefinitely.
+
+### 4.3.1 Eliminating the Non-Linear Maximization Operator
+In the standard Bellman Optimality Equation used in Value Iteration, the $\max$ operator over all available actions introduces a non-linear piecewise dependency:
+
+$$U(s) = R(s) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
+
+In Policy Evaluation, the action at state $s$ is fixed and predetermined by the policy: $a = \pi_i(s)$. Because there is no choice of action to maximize over, the non-linear $\max$ operator disappears completely:
+
+$$U_i(s) = R(s) + \gamma \sum\limits_{s'} P(s' \mid s, \pi_i(s)) U_i(s')$$
+
+This simplified equation is strictly **linear** in the unknown state utilities $U_i(s')$.
+
+### 4.3.2 Linear System Representation
+For an environment with $n$ states, fixing the policy yields a system of $n$ linear equations with $n$ unknowns.
+
+We can express this system compactly in matrix-vector notation. Let:
+* $\overrightarrow{U}_i \in \mathbb{R}^n$ be the column vector of state utilities: $\overrightarrow{U}_i = [U_i(s_1), U_i(s_2), \dots, U_i(s_n)]^T$.
+* $\overrightarrow{R} \in \mathbb{R}^n$ be the column vector of state rewards: $\overrightarrow{R} = [R(s_1), R(s_2), \dots, R(s_n)]^T$.
+* $\mathbf{P}_{\pi_i} \in \mathbb{R}^{n \times n}$ be the state transition probability matrix induced by policy $\pi_i$, where entry $(j, k)$ is $P(s_k \mid s_j, \pi_i(s_j))$.
+* $\mathbf{I} \in \mathbb{R}^{n \times n}$ be the $n \times n$ identity matrix.
+
+The system of linear equations is formulated as:
+
+$$\overrightarrow{U}_i = \overrightarrow{R} + \gamma \mathbf{P}_{\pi_i} \overrightarrow{U}_i$$
+
+Rearranging the terms to isolate $\overrightarrow{U}_i$:
+
+$$
+\begin{alignat*}{4}
+&& \overrightarrow{U}_i - \gamma \mathbf{P}_{\pi_i} \overrightarrow{U}_i &= \overrightarrow{R} && \text{Subtract } \gamma \mathbf{P}_{\pi_i} \overrightarrow{U}_i \text{ from both sides} \\
+&& (\mathbf{I} - \gamma \mathbf{P}_{\pi_i}) \overrightarrow{U}_i &= \overrightarrow{R} && \text{Factor out utility vector } \overrightarrow{U}_i \\
+&& \overrightarrow{U}_i &= (\mathbf{I} - \gamma \mathbf{P}_{\pi_i})^{-1} \overrightarrow{R} && \text{Multiply by matrix inverse } (\mathbf{I} - \gamma \mathbf{P}_{\pi_i})^{-1} \\
+\end{alignat*}
+$$
+
+#### Linear Algebra Properties and Complexity
+1. **Invertibility Guarantee**: Because $\mathbf{P}_{\pi_i}$ is a row-stochastic matrix (all row sums equal $1$, so its spectral radius $\rho(\mathbf{P}_{\pi_i}) \le 1$) and the discount factor satisfies $0 \le \gamma < 1$, the matrix $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i})$ is strictly diagonally dominant and guaranteed to be non-singular and invertible.
+2. **Computational Cost**: Solving an $n \times n$ linear system via exact Gaussian elimination or matrix inversion requires $O(n^3)$ floating-point operations. For moderate state spaces, this direct linear solve is very fast and yields exact utilities in a single step.
+
+### 4.3.3 Numerical Example on the Grid World
+To see how a specific linear equation is formulated, consider the canonical grid world with living reward $R(s) = -0.04$ and discount factor $\gamma = 0.90$.
+
+Suppose our current policy at starting cell $(1, 1)$ specifies moving Up:
+$$\pi_i(1, 1) = \text{Up}$$
+
+Under the transition model for intended action Up:
+* $80\%$ chance of moving Up into $(1, 2)$.
+* $10\%$ chance of veering Left (West): hits the western boundary wall and bounces back into $(1, 1)$.
+* $10\%$ chance of veering Right (East): moves into $(2, 1)$.
+
+Applying the linear policy evaluation equation for state $(1, 1)$:
+
+$$U_i(1, 1) = R(1, 1) + \gamma \sum\limits_{s'} P(s' \mid (1, 1), \text{Up}) U_i(s')$$
+
+Substituting the known numerical probabilities and parameters:
+
+$$U_i(1, 1) = -0.04 + 0.90 \left[ 0.80 \cdot U_i(1, 2) + 0.10 \cdot U_i(1, 1) + 0.10 \cdot U_i(2, 1) \right]$$
+
+Expanding and collecting like terms for $U_i(1, 1)$:
+
+$$
+\begin{alignat*}{4}
+&& U_i(1, 1) &= -0.04 + 0.72 \, U_i(1, 2) + 0.09 \, U_i(1, 1) + 0.09 \, U_i(2, 1) && \text{Distribute } \gamma = 0.90 \\
+&& U_i(1, 1) - 0.09 \, U_i(1, 1) - 0.72 \, U_i(1, 2) - 0.09 \, U_i(2, 1) &= -0.04 && \text{Move all utility variables to left side} \\
+&& 0.91 \, U_i(1, 1) - 0.72 \, U_i(1, 2) - 0.09 \, U_i(2, 1) &= -0.04 && \text{Combine coefficients for } U_i(1, 1) \\
+\end{alignat*}
+$$
+
+This equation forms one individual row in the global linear system $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i}) \overrightarrow{U}_i = \overrightarrow{R}$. When combined across all non-terminal states, the resulting linear system is solved simultaneously to determine the exact utilities of all states under policy $\pi_i$.
+
+## 4.4 Phase 2: Policy Improvement
+
+Once Phase 1 produces the utility vector $\overrightarrow{U}_i$ for policy $\pi_i$, **Policy Improvement** determines whether the agent can do better by altering its action choices.
+
+### 4.4.1 One-Step Lookahead and Policy Extraction
+For each state $s \in S$, the agent tests all candidate actions $a \in A$ using a 1-step lookahead against the current utility landscape:
+
+$$\pi_{i+1}(s) = \arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U_i(s')$$
+
+#### Understanding the $\arg\max$ Operator
+It is essential to distinguish between $\max$ and $\arg\max$:
+* $\max$ returns the **maximum numerical value** (a real number in $\mathbb{R}$).
+* $\arg\max$ (arguments of the maxima) returns the **action** $a^* \in A$ that produces that maximum value.
+
+Because Policy Iteration updates the decision rule itself, the output of the lookahead is assigned directly to the policy vector $\overrightarrow{\pi}_{i+1}$.
+
+### 4.4.2 The Policy Improvement Theorem
+Why are we guaranteed that the updated policy $\pi_{i+1}$ is at least as good as $\pi_i$?
+
+The **Policy Improvement Theorem** states that if an action $a = \pi_{i+1}(s)$ satisfies:
+
+$$\sum\limits_{s'} P(s' \mid s, \pi_{i+1}(s)) U^{\pi_i}(s') \ge \sum\limits_{s'} P(s' \mid s, \pi_i(s)) U^{\pi_i}(s'), \quad \forall s \in S$$
+
+then the overall utility under the new policy is monotonically greater than or equal to the utility under the previous policy for every state:
+
+$$U^{\pi_{i+1}}(s) \ge U^{\pi_i}(s), \quad \forall s \in S$$
+
+Furthermore:
+* **Strict Improvement**: If there is at least one state where a candidate action strictly outperforms the current policy's action, then $U^{\pi_{i+1}}(s) > U^{\pi_i}(s)$ for at least one state.
+* **Optimality Condition**: If no state can find an action that improves upon $\pi_i(s)$, then the policy satisfies the Bellman optimality condition across all states simultaneously, proving that $\pi_i$ is an optimal policy $\pi^*$.
+
+### 4.4.3 Tracking Stability via the `unchanged` Flag
+To detect convergence programmatically, the algorithm uses a boolean variable `unchanged`:
+1. At the beginning of each policy improvement pass, set `unchanged = true`.
+2. As each state is updated:
+   * If $\arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U_i(s') \ne \pi_i(s)$, assign the new action to $\pi_{i+1}(s)$ and toggle `unchanged = false`.
+   * If the maximizing action matches $\pi_i(s)$, the policy at state $s$ remains unchanged.
+3. If `unchanged` remains `true` after examining all states in $S$, no action was modified. The policy has converged, and the algorithm halts.
+
+## 4.5 The Complete Policy Iteration Algorithm
+
+Combining Policy Evaluation and Policy Improvement yields the complete Policy Iteration algorithm.
+
+### 4.5.1 Algorithmic Specification and Pseudocode
+
+```text
+function POLICY-ITERATION(mdp) returns a policy
+    inputs: mdp, an MDP with states S, actions A(s), transition model P(s' | s, a),
+                 rewards R(s), discount factor gamma
+    local variables: U, a vector of utilities for states in S, initially all 0
+                     pi, a vector of actions indexed by state, initialized arbitrarily
+
+    repeat
+        // Step 1: Policy Evaluation
+        U <- POLICY-EVALUATION(pi, U, mdp)
+
+        // Step 2: Policy Improvement
+        unchanged <- true
+        for each state s in S do
+            // Find the action that maximizes expected future utility under U
+            a_best <- argmax_{a in A(s)} sum_{s'} P(s' | s, a) * U[s']
+
+            // If a superior or different maximizing action is discovered
+            if a_best != pi[s] then
+                pi[s] <- a_best
+                unchanged <- false
+    until unchanged == true
+
+    return pi
+```
+
+### 4.5.2 Finite Termination and Convergence Guarantee
+Policy Iteration exhibits a powerful mathematical convergence property that sets it apart from Value Iteration: **exact convergence in a finite number of iterations**.
+
+1. **Finite Policy Space**: For an MDP with $|S|$ states and $|A|$ actions per state, the total number of distinct deterministic policies is finite, bounded by $|A|^{|S|}$.
+2. **Monotonic Improvement**: By the Policy Improvement Theorem, each iteration produces a strictly superior policy ($U^{\pi_{i+1}} > U^{\pi_i}$) unless the policy is already optimal.
+3. **No Cycling**: Because utilities strictly increase with each update, the algorithm can never revisit a previously evaluated sub-optimal policy.
+4. **Finite Termination**: Since there are only finitely many policies and no policy can be visited twice, the algorithm **must terminate in a finite number of iterations** at the globally optimal policy $\pi^*$.
+
+In practice, Policy Iteration typically converges in remarkably few iterations (often under 10 iterations, even for problems where Value Iteration requires dozens of sweeps).
+
+### 4.5.3 Approximate / Modified Policy Iteration
+While Policy Iteration converges in few policy iterations, performing exact Policy Evaluation via matrix inversion becomes computationally prohibitive when the state space $|S|$ is large ($O(|S|^3)$ per iteration).
+
+To resolve this bottleneck, **Modified Policy Iteration** (or **Truncated Policy Iteration**) replaces exact matrix inversion with an iterative approximation:
+* Instead of solving $(\mathbf{I} - \gamma \mathbf{P}_\pi)^{-1} \overrightarrow{R}$ exactly, execute a small, fixed number $m$ of simplified iterative Bellman updates (without $\max$):
+  $$U^{(k+1)}(s) \leftarrow R(s) + \gamma \sum\limits_{s'} P(s' \mid s, \pi(s)) U^{(k)}(s'), \quad k = 1, 2, \dots, m$$
+* Once utilities are roughly estimated over $m$ steps, immediately proceed to the Policy Improvement step.
+
+Modified Policy Iteration strikes an effective computational balance, combining the rapid policy-space convergence of Policy Iteration with the cheap per-step cost of Value Iteration.
+
+## 4.6 Comprehensive Comparison: Value Iteration vs. Policy Iteration
+
+The table below summarizes the key operational and theoretical trade-offs between Value Iteration and Policy Iteration:
+
+| Evaluation Dimension | Value Iteration | Policy Iteration |
+| :--- | :--- | :--- |
+| **Primary Variable Updated** | State Utilities $\overrightarrow{U}(s) \in \mathbb{R}^{|S|}$ | Action Policies $\overrightarrow{\pi}(s) \in A^{|S|}$ |
+| **Mathematical Nature of Step** | Non-linear system (contains piecewise $\max$ operator) | Alternates: Linear system solve (no $\max$) followed by $\arg\max$ lookahead |
+| **Per-Iteration Computational Cost** | $O(|S|^2 \cdot |A|)$ per sweep (fast and simple) | $O(|S|^3)$ for exact evaluation, or $O(m \cdot |S|^2)$ for modified evaluation |
+| **Total Iterations to Convergence** | Higher (requires many sweeps for utilities to reach numerical $\epsilon$-tolerance) | Extremely low (frequently converges in fewer than $10$ iterations) |
+| **Termination Criterion** | Bounded utility shift: $\delta \le \theta = \epsilon \dfrac{1 - \gamma}{\gamma}$ | Discrete policy stability: `unchanged == true` |
+| **Convergence Guarantee** | Asymptotic geometric convergence to $\overrightarrow{U}^*$ via Banach fixed-point theorem | Exact termination at optimal policy $\pi^*$ in a finite number of steps |
+| **Final Output** | Utility vector $\overrightarrow{U}^*$ (requires post-processing to extract $\pi^*$) | Optimal policy vector $\overrightarrow{\pi}^*$ (directly executable by agent) |
+| **Best Practical Domain** | Large state spaces where solving linear systems is too expensive and $O(|S|^2)$ sweeps are preferred | Small-to-medium state spaces where policy stability is reached rapidly, or using modified evaluation |
