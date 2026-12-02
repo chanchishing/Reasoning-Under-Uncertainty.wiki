@@ -425,6 +425,7 @@ Mathematically, this translates into a recursive decomposition that breaks the i
 2. The **discounted expected utility** of subsequent states, assuming the agent selects the optimal action: $\gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$.
 
 The **Bellman Equation** for optimal utilities is defined as:
+
 $$U(s) = R(s) + \gamma \max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U(s')$$
 
 ### 3.1.2 Non-Linearity and the System of Equations
