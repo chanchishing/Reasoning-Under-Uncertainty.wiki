@@ -943,7 +943,9 @@ While Policy Iteration converges in few policy iterations, performing exact Poli
 
 To resolve this bottleneck, **Modified Policy Iteration** (or **Truncated Policy Iteration**) replaces exact matrix inversion with an iterative approximation:
 * Instead of solving $(\mathbf{I} - \gamma \mathbf{P}_\pi)^{-1} \overrightarrow{R}$ exactly, execute a small, fixed number $m$ of simplified iterative Bellman updates (without $\max$):
+
   $$U^{(k+1)}(s) \leftarrow R(s) + \gamma \sum\limits_{s'} P(s' \mid s, \pi(s)) U^{(k)}(s'), \quad k = 1, 2, \dots, m$$
+
 * Once utilities are roughly estimated over $m$ steps, immediately proceed to the Policy Improvement step.
 
 Modified Policy Iteration strikes an effective computational balance, combining the rapid policy-space convergence of Policy Iteration with the cheap per-step cost of Value Iteration.
@@ -954,11 +956,11 @@ The table below summarizes the key operational and theoretical trade-offs betwee
 
 | Evaluation Dimension | Value Iteration | Policy Iteration |
 | :--- | :--- | :--- |
-| **Primary Variable Updated** | State Utilities $\overrightarrow{U}(s) \in \mathbb{R}^{|S|}$ | Action Policies $\overrightarrow{\pi}(s) \in A^{|S|}$ |
-| **Mathematical Nature of Step** | Non-linear system (contains piecewise $\max$ operator) | Alternates: Linear system solve (no $\max$) followed by $\arg\max$ lookahead |
-| **Per-Iteration Computational Cost** | $O(|S|^2 \cdot |A|)$ per sweep (fast and simple) | $O(|S|^3)$ for exact evaluation, or $O(m \cdot |S|^2)$ for modified evaluation |
+| **Primary Variable Updated** | State Utilities $\overrightarrow{U}(s) \in \mathbb{R}^{\lvert S \rvert}$ | Action Policies $\overrightarrow{\pi}(s) \in A^{\lvert S \rvert}$ |
+| **Mathematical Nature of Step** | Non-linear system (contains piecewise $\max$ operator) | Alternates: Linear system solve (no $\max$) followed by $\text{argmax}$ lookahead |
+| **Per-Iteration Computational Cost** | $O(\lvert S \rvert^2 \cdot \lvert A \rvert)$ per sweep (fast and simple) | $O(\lvert S \rvert^3)$ for exact evaluation, or $O(m \cdot \lvert S \rvert^2)$ for modified evaluation |
 | **Total Iterations to Convergence** | Higher (requires many sweeps for utilities to reach numerical $\epsilon$-tolerance) | Extremely low (frequently converges in fewer than $10$ iterations) |
 | **Termination Criterion** | Bounded utility shift: $\delta \le \theta = \epsilon \dfrac{1 - \gamma}{\gamma}$ | Discrete policy stability: `unchanged == true` |
 | **Convergence Guarantee** | Asymptotic geometric convergence to $\overrightarrow{U}^*$ via Banach fixed-point theorem | Exact termination at optimal policy $\pi^*$ in a finite number of steps |
-| **Final Output** | Utility vector $\overrightarrow{U}^*$ (requires post-processing to extract $\pi^*$) | Optimal policy vector $\overrightarrow{\pi}^*$ (directly executable by agent) |
-| **Best Practical Domain** | Large state spaces where solving linear systems is too expensive and $O(|S|^2)$ sweeps are preferred | Small-to-medium state spaces where policy stability is reached rapidly, or using modified evaluation |
+| **Final Output** | Utility vector $\overrightarrow{U}^\*$ (requires post-processing to extract $\pi^\*$) | Optimal policy vector $\overrightarrow{\pi}^*$ (directly executable by agent) |
+| **Best Practical Domain** | Large state spaces where solving linear systems is too expensive and $O(\lvert S \rvert^2)$ sweeps are preferred | Small-to-medium state spaces where policy stability is reached rapidly, or using modified evaluation |
