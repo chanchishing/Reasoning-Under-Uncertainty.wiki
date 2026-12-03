@@ -723,7 +723,10 @@ graph TD
 
 ## 4.3 Phase 1: Policy Evaluation
 
-The purpose of Policy Evaluation is to compute the exact utility $U_i(s)$ for every state $s \in S$ under the assumption that the agent follows policy $\pi_i$ indefinitely.
+The purpose of Policy Evaluation is to compute the exact utility $U_i(s)$ for every state $s \in S$ under the assumption that the agent follows policy $\pi_i$ indefinitely. Because the policy is fixed, the action at each state is predetermined, which eliminates the non-linear $\max$ operator and reduces the evaluation problem to solving a set of simultaneous linear equations. In practice, Policy Evaluation can be solved using two distinct computational paradigms:
+
+1. **Direct Matrix Inversion / Linear Algebra**: Formulating the state dependencies as a linear system $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i}) \overrightarrow{U}_i = \overrightarrow{R}$ and solving it directly in a single step via matrix inversion or Gaussian elimination.
+2. **Iterative Dynamic Programming**: Starting from an initial baseline estimate and repeatedly applying simplified, linear Bellman policy updates until state utilities converge within a numerical tolerance threshold.
 
 ### 4.3.1 Eliminating the Non-Linear Maximization Operator
 In the standard Bellman Optimality Equation used in Value Iteration, the $\max$ operator over all available actions introduces a non-linear piecewise dependency:
@@ -803,6 +806,57 @@ $$
 
 This equation forms one individual row in the global linear system $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i}) \overrightarrow{U}_i = \overrightarrow{R}$. When combined across all non-terminal states, the resulting linear system is solved simultaneously to determine the exact utilities of all states under policy $\pi_i$.
 
+### 4.3.4 Iterative Policy Evaluation (Dynamic Programming Approach)
+
+While Subsection 4.3.2 formulates policy evaluation as a direct linear system $(\mathbf{I} - \gamma \mathbf{P}_{\pi_i}) \overrightarrow{U}_i = \overrightarrow{R}$, policy evaluation can also be executed iteratively using dynamic programming.
+
+#### 4.3.4.1 Motivation: Scaling Beyond Exact Matrix Inversion
+Solving an $n \times n$ system of linear equations via exact Gaussian elimination or matrix inversion requires $O(n^3)$ floating-point operations and $O(n^2)$ memory storage to represent the transition matrix $\mathbf{P}_{\pi_i}$. For environments with tens of thousands of states, computing an exact matrix inverse on every iteration of Policy Iteration is computationally prohibitive.
+
+Iterative Policy Evaluation replaces direct matrix inversion with an iterative relaxation scheme that scales efficiently with the number of states and transitions.
+
+#### 4.3.4.2 The Iterative Bellman Update for a Fixed Policy
+Instead of solving all $n$ equations simultaneously, Iterative Policy Evaluation converts the Bellman policy equation into an iterative assignment operator. Starting from an initial utility estimate vector $\overrightarrow{U}^{(0)}$ (typically initialized to zero for all states), the algorithm generates successive approximations $\overrightarrow{U}^{(1)}, \overrightarrow{U}^{(2)}, \dots$:
+
+$$U^{(k+1)}(s) = R(s) + \gamma \sum\limits_{s'} P(s' \mid s, \pi_i(s)) U^{(k)}(s')$$
+
+This update exhibits key computational characteristics:
+* **Absence of Non-Linear Maximization**: Unlike Value Iteration, which evaluates all candidate actions via $\max\limits_{a \in A}$, the action $a = \pi_i(s)$ in policy evaluation is predetermined by the fixed policy $\pi_i$. The computation for each state is a simple expected value sum over successor states $s'$.
+* **Local Sparse Computation**: For environments where transitions are sparse (such as a grid world where an agent can only transition to at most 4 neighboring cells), computing $U^{(k+1)}(s)$ requires only $O(1)$ operations per state, resulting in an overall sweep complexity of $O(n)$ per iteration rather than $O(n^3)$.
+
+#### 4.3.4.3 Algorithmic Execution and Convergence
+Iterative policy evaluation operates through sequential sweeps across all non-terminal states $s \in S$:
+
+```mermaid
+graph TD
+    Init["Initialize U^(0)(s) = 0 for all s in S"] --> Sweep["Start Sweep k + 1"]
+    Sweep --> Update["For each state s in S:<br>Compute U^(k+1)(s) using fixed action pi_i(s)"]
+    Update --> Delta["Track maximum shift:<br>&Delta; &larr; max |U^(k+1)(s) - U^(k)(s)|"]
+    Delta --> Check{"&Delta; &le; &theta; ?"}
+    Check -- No --> Sweep
+    Check -- Yes --> Converged["Return evaluated utility vector U_i"]
+```
+
+The iterative process terminates when the maximum change across all states between consecutive sweeps falls below a predefined numerical tolerance threshold $\theta$:
+
+$$\max\limits_{s \in S} |U^{(k+1)}(s) - U^{(k)}(s)| \le \theta$$
+
+Upon reaching this condition, the final vector $\overrightarrow{U}^{(k+1)}$ is accepted as the evaluated utility vector $\overrightarrow{U}_i$ for policy $\pi_i$ and passed to Phase 2 (Policy Improvement).
+
+#### 4.3.4.4 Practical Trade-Off and Foundation for Modified Policy Iteration
+The distinction between direct matrix inversion and iterative policy evaluation highlights a fundamental practical trade-off:
+
+| Dimension | Exact Linear Inversion (Subsection 4.3.2) | Iterative Policy Evaluation |
+| :--- | :--- | :--- |
+| **Solving Method** | Direct linear algebra ($(\mathbf{I} - \gamma \mathbf{P}_{\pi_i})^{-1} \overrightarrow{R}$) | Repeated dynamic programming sweeps |
+| **Time Complexity** | $O(n^3)$ operations | $O(k \cdot \lvert S \rvert \cdot \lvert S' \rvert)$ operations for $k$ sweeps |
+| **Memory Complexity** | $O(n^2)$ to store the transition matrix $\mathbf{P}$ | $O(n)$ to store current utility vectors |
+| **Stopping Condition** | Exact single-step analytical solve | Stops when $\max\limits_{s} \lvert U^{(k+1)}(s) - U^{(k)}(s) \rvert \le \theta$ |
+| **Suitability** | Small state spaces ($n \le 1000$) | Large or sparse state spaces |
+
+Furthermore, Iterative Policy Evaluation provides the foundation for **Modified Policy Iteration** (Subsection 4.5.3). In practice, it is often unnecessary to iterate until full numerical convergence ($\Delta \le \theta$). Executing a small, fixed number $m$ of iterative sweeps (e.g., $m = 5$ or $10$) frequently provides utility estimates that are sufficiently accurate to identify the optimal policy updates in Phase 2, saving substantial computational time.
+
+
 ## 4.4 Phase 2: Policy Improvement
 
 Once Phase 1 produces the utility vector $\overrightarrow{U}_i$ for policy $\pi_i$, **Policy Improvement** determines whether the agent can do better by altering its action choices.
@@ -810,12 +864,12 @@ Once Phase 1 produces the utility vector $\overrightarrow{U}_i$ for policy $\pi_
 ### 4.4.1 One-Step Lookahead and Policy Extraction
 For each state $s \in S$, the agent tests all candidate actions $a \in A$ using a 1-step lookahead against the current utility landscape:
 
-$$\pi_{i+1}(s) = \arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U_i(s')$$
+$$\pi_{i+1}(s) = \underset{a \in A}{\text{argmax}}\\; \sum\limits_{s'} P(s' \mid s, a) U_i(s')$$
 
 #### Understanding the $\arg\max$ Operator
-It is essential to distinguish between $\max$ and $\arg\max$:
+It is essential to distinguish between $\max$ and $\text{argmax}$:
 * $\max$ returns the **maximum numerical value** (a real number in $\mathbb{R}$).
-* $\arg\max$ (arguments of the maxima) returns the **action** $a^* \in A$ that produces that maximum value.
+* $\text{argmax}$ (arguments of the maxima) returns the **action** $a^* \in A$ that produces that maximum value.
 
 Because Policy Iteration updates the decision rule itself, the output of the lookahead is assigned directly to the policy vector $\overrightarrow{\pi}_{i+1}$.
 
@@ -838,7 +892,7 @@ Furthermore:
 To detect convergence programmatically, the algorithm uses a boolean variable `unchanged`:
 1. At the beginning of each policy improvement pass, set `unchanged = true`.
 2. As each state is updated:
-   * If $\arg\max\limits_{a \in A} \sum\limits_{s'} P(s' \mid s, a) U_i(s') \ne \pi_i(s)$, assign the new action to $\pi_{i+1}(s)$ and toggle `unchanged = false`.
+   * If $\underset{a \in A}{\text{argmax}}\\; \sum\limits_{s'} P(s' \mid s, a) U_i(s') \ne \pi_i(s)$, assign the new action to $\pi_{i+1}(s)$ and toggle `unchanged = false`.
    * If the maximizing action matches $\pi_i(s)$, the policy at state $s$ remains unchanged.
 3. If `unchanged` remains `true` after examining all states in $S$, no action was modified. The policy has converged, and the algorithm halts.
 
